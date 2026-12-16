@@ -19,7 +19,7 @@
   if (motion) G.registerPlugin(ST);
 
   /* ---------------- i18n ---------------- */
-  let dict = {}, lang = root.lang || 'fr';
+  let dict = {}, lang = root.lang || 'fr', booted = false;  // booted: fonts are in, safe to measure lines
   const t = (k) => (k in dict ? dict[k] : k);
   // French is inline in the HTML (filled from lang/fr.json by tools/i18n.py); read it back as the starting dictionary.
   $$('[data-i18n]').forEach((el) => { dict[el.dataset.i18n] = el.innerHTML; });
@@ -35,7 +35,7 @@
   function applyText(scope = document) {
     $$('[data-i18n]', scope).forEach((el) => {
       const v = t(el.dataset.i18n);
-      if (el.hasAttribute('data-split')) { el._src = v; splitLines(el); }
+      if (el.hasAttribute('data-split')) { el._src = v; if (booted) splitLines(el); else el.innerHTML = v; }
       else if (el.innerHTML !== v) el.innerHTML = v;
     });
     $$('[data-i18n-attr]', scope).forEach((el) => {
@@ -635,15 +635,19 @@
   const langReady = setLang(lang, false);
 
   Promise.all([fontsReady, langReady]).then(() => {
-    $$('[data-split]').forEach((el) => splitLines(el));  // re-measure with the real font
-    applyText($('.gal__grid'));
-    applyText($('main'));
-    if (!motion) return;
+    booted = true;  // text was applied by setLang; measure the split lines now that the real font is in
+    const hero = $('.hero__title');
+    splitLines(hero);
+    if (!motion) return $$('[data-split]').forEach((el) => splitLines(el));
     const hasLoader = root.classList.contains('has-loader');
     if (hasLoader) loaderTL();
     heroIntro(hasLoader ? 0.95 : 0.05);
-    initMotion();
-    ST.refresh();
+    // the rest waits a frame so the first paint is not one long task
+    requestAnimationFrame(() => setTimeout(() => {
+      $$('[data-split]').forEach((el) => { if (el !== hero) splitLines(el); });
+      initMotion();
+      ST.refresh();
+    }, 0));
   });
 
   let w = innerWidth, rt;
