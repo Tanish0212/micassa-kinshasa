@@ -16,7 +16,8 @@
 
   window.__ready = true;
   if (!motion) root.classList.remove('anim', 'has-loader');
-  if (motion) G.registerPlugin(ST);
+  // ignoreMobileResize: the iOS address bar showing/hiding must not re-measure (and jump) the page
+  if (motion) { G.registerPlugin(ST); ST.config({ ignoreMobileResize: true }); }
 
   /* ---------------- i18n ---------------- */
   let dict = {}, lang = root.lang || 'fr', booted = false;  // booted: fonts are in, safe to measure lines
@@ -336,7 +337,8 @@
 
   /* ---------------- smooth scroll ---------------- */
   let lenis = null;
-  if (motion && window.Lenis && !reduce) {
+  // smooth scroll only with a mouse/trackpad; touch devices keep native scrolling (Lenis janks and breaks pinning on iOS)
+  if (motion && window.Lenis && !reduce && fine) {
     lenis = new window.Lenis({ duration: 1.2, easing: (x) => Math.min(1, 1.001 - Math.pow(2, -10 * x)), smoothWheel: true });
     lenis.on('scroll', ST.update);
     G.ticker.add((time) => lenis.raf(time * 1000));
@@ -446,23 +448,19 @@
     return Math.round((b - a) / 864e5);
   }
 
-  const roll = $('.roll'), totalSR = $('[data-sum="total"]');
-  function setRoll(n, animate) {
-    const digits = String(n).split('');
-    while (roll.children.length < digits.length) {
-      const col = document.createElement('span');
-      col.className = 'roll__d';
-      col.innerHTML = '0123456789'.split('').map((d) => `<span>${d}</span>`).join('');
-      roll.appendChild(col);
-    }
-    while (roll.children.length > digits.length) roll.lastChild.remove();
-    [...roll.children].forEach((col, k) => {
-      const y = -digits[k] * 10;
-      if (motion && animate && !reduce) G.to(col, { yPercent: y, duration: 1.1, ease: EXPO, delay: k * 0.05 });
-      else if (motion) G.set(col, { yPercent: y });
-      else col.style.transform = `translateY(${y}%)`;
-    });
+  // total: plain count-up (the old per-digit roll got stuck mid-roll in iOS Safari)
+  const big = $('.sum__big'), totalSR = $('[data-sum="total"]');
+  let shown = 0, totalTw = null;
+  function setTotal(n, animate) {
     totalSR.textContent = n;
+    if (totalTw) { totalTw.kill(); totalTw = null; }
+    if (!motion || !animate || reduce || n === shown) { shown = n; big.textContent = n; return; }
+    const o = { v: shown };
+    totalTw = G.to(o, {
+      v: n, duration: 0.6, ease: 'power2.out',
+      onUpdate: () => { shown = Math.round(o.v); big.textContent = shown; },
+      onComplete: () => { shown = n; big.textContent = n; totalTw = null; },
+    });
   }
 
   // 25 USD per transfer trip, each way ticked separately
@@ -476,7 +474,7 @@
     $('.sum__empty').hidden = !!n;
     stay.textContent = `${n} ${n > 1 ? t('book.nights') : t('book.night')} × ${PRICE} USD`;
     stayV.textContent = `${n * PRICE} USD`;
-    setRoll(n ? total(n) : 0, animate);
+    setTotal(n ? total(n) : 0, animate);
     // transfers need 24 h notice: gentle note (sending stays allowed) when arrival is today
     const a = parse(form.in.value);
     $('.form__late').hidden = !((pin || pout) && a && a < addDays(today, 1));
@@ -654,6 +652,9 @@
       ST.refresh();
     }, 0));
   });
+
+  // late images/fonts can still move things: measure again once everything has loaded
+  addEventListener('load', () => { if (motion) ST.refresh(); });
 
   let w = innerWidth, rt;
   addEventListener('resize', () => {

@@ -133,5 +133,30 @@ with sync_playwright() as p:
     page.screenshot(path=f"{out}/hero-after-loader.png")
     b.close()
 
+    # ---------- Safari engine (WebKit): the iPhone bugs  (needs: python -m playwright install webkit)
+    wk = p.webkit.launch()
+    for dev in ("iPhone 13 Mini", "iPad Mini"):
+        ctx = wk.new_context(**p.devices[dev]); page = ctx.new_page()
+        page.add_init_script("sessionStorage.setItem('micassa-intro','1')")
+        page.goto(url, wait_until="networkidle"); page.wait_for_timeout(1500)
+        page.evaluate("document.querySelector('#form').scrollIntoView()"); page.wait_for_timeout(1200)
+        for n, tr, want in ((1, 0, "70"), (13, 2, "960"), (30, 1, "2125")):
+            page.fill("#form [name=in]", d_in.isoformat()); page.fill("#form [name=out]", (d_in + dt.timedelta(days=n)).isoformat())
+            page.locator("#form [name=pickIn]").set_checked(tr >= 1, force=True); page.locator("#form [name=pickOut]").set_checked(tr >= 2, force=True)
+            page.wait_for_timeout(1200)
+            got = page.inner_text(".sum__big")
+            check(got == want and page.inner_text("[data-sum=total]") == want, f"WebKit {dev}: total {n} nights + {tr} transfers = {want} ({got})")
+        # nothing in the total row overlaps
+        ov = page.evaluate("""() => { const r = [...document.querySelectorAll('.sum__total .sum__k, .sum__big, .sum__pay, #form button[type=submit]')].map((e) => e.getBoundingClientRect());
+            return r.some((a, i) => r.some((b, j) => j > i && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2)); }""")
+        check(not ov, f"WebKit {dev}: summary total row has no overlap")
+        # the sticky bar never covers the WhatsApp send button
+        r = page.evaluate("""() => { const b = document.querySelector('#form button[type=submit]'); b.scrollIntoView({ block: 'end' });
+            return [b.getBoundingClientRect().bottom, document.querySelector('.mbar').getBoundingClientRect().top]; }""")
+        check(r[0] <= r[1] + 0.5, f"WebKit {dev}: sticky bar clear of the WhatsApp button ({r[0]:.0f} <= {r[1]:.0f})")
+        check(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"WebKit {dev}: no horizontal scroll")
+        ctx.close()
+    wk.close()
+
 print("ALL OK" if not fails else f"{len(fails)} FAILED")
 sys.exit(1 if fails else 0)
