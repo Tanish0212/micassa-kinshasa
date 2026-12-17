@@ -22,11 +22,11 @@ window.PHOTOS = {
   // Intro section
   intro: 'balcony',
 
-  // Room sliders, in order
-  deluxe: ['hero', 'room-window', 'balcony', 'bath-full'],
-  family: ['room-bed', 'room-wardrobe', 'balcony', 'bath-sink'],
+  // Room showcase, in order (every room photo; names starting with 'bath' light up the bathroom list on desktop)
+  room: ['hero', 'room-window', 'room-bed', 'room-wardrobe', 'balcony', 'bath-full', 'bath-sink'],
 
   // Gallery, in order (photo names, or the slot names above)
+  // ('hall' and 'rooftop' are left out while the hall & rooftop are not open)
   gallery: ['hero', 'exterior', 'room-wardrobe', 'bath-sink', 'restaurant', 'room-window',
-            'balcony', 'food', 'room-bed', 'rooftop', 'bath-full', 'hall', 'reception'],
+            'balcony', 'food', 'room-bed', 'bath-full', 'reception'],
 };

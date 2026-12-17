@@ -49,10 +49,17 @@
   "url": "https://tanish0212.github.io/micassa-kinshasa/",
   "image": "https://tanish0212.github.io/micassa-kinshasa/images/hero.webp",
   "telephone": "+243984188271",
-  "priceRange": "70 USD",
+  "priceRange": "70 USD per night",
   "currenciesAccepted": "USD",
-  "paymentAccepted": "Paiement à l’hôtel",
+  "paymentAccepted": "Cash",
   "numberOfRooms": 8,
+  "makesOffer": {
+    "@type": "Offer",
+    "name": "Chambre Deluxe (8 identical rooms, king-size bed, 2 guests, breakfast included)",
+    "price": "70",
+    "priceCurrency": "USD",
+    "acceptedPaymentMethod": "Cash, at the hotel"
+  },
   "petsAllowed": true,
   "checkinTime": "11:00",
   "checkoutTime": "11:00",
@@ -71,9 +78,7 @@
     { "@type": "LocationFeatureSpecification", "name": "Free Wi-Fi", "value": true },
     { "@type": "LocationFeatureSpecification", "name": "Free parking", "value": true },
     { "@type": "LocationFeatureSpecification", "name": "24-hour reception", "value": true },
-    { "@type": "LocationFeatureSpecification", "name": "Airport pickup (25 USD)", "value": true },
-    { "@type": "LocationFeatureSpecification", "name": "Event hall", "value": true },
-    { "@type": "LocationFeatureSpecification", "name": "Rooftop", "value": true },
+    { "@type": "LocationFeatureSpecification", "name": "Airport transfer (25 USD per trip, book 24 h ahead)", "value": true },
     { "@type": "LocationFeatureSpecification", "name": "Restaurant: Congolese and Indian cuisine", "value": true }
   ]
 }
@@ -136,7 +141,6 @@
     <nav class="nav" aria-label="Principale">
       <a class="ulink" href="#chambres" data-i18n="nav.rooms">Chambres</a>
       <a class="ulink" href="#restaurant" data-i18n="nav.restaurant">Restaurant</a>
-      <a class="ulink" href="#salle" data-i18n="nav.venue">Salle & Rooftop</a>
       <a class="ulink" href="#acces" data-i18n="nav.access">Accès</a>
       <a class="ulink" href="#contact" data-i18n="nav.contact">Contact</a>
     </nav>
@@ -155,8 +159,7 @@
   <nav class="menu__nav">
     <a href="#chambres"><span class="menu__n">01</span><span data-i18n="nav.rooms">Chambres</span></a>
     <a href="#restaurant"><span class="menu__n">02</span><span data-i18n="nav.restaurant">Restaurant</span></a>
-    <a href="#salle"><span class="menu__n">03</span><span data-i18n="nav.venue">Salle & Rooftop</span></a>
-    <a href="#acces"><span class="menu__n">05</span><span data-i18n="nav.access">Accès</span></a>
+    <a href="#acces"><span class="menu__n">03</span><span data-i18n="nav.access">Accès</span></a>
     <a href="#reservation"><span class="menu__n">→</span><span data-i18n="nav.book">Réserver</span></a>
   </nav>
   <div class="menu__foot">
@@ -204,7 +207,7 @@
     <ul class="facts">
       <li data-reveal><span class="facts__v">8</span><span class="label" data-i18n="fact.rooms">Chambres</span></li>
       <li data-reveal><span class="facts__v">24/24</span><span class="label" data-i18n="fact.reception">Réception</span></li>
-      <li data-reveal><span class="facts__v" data-i18n="fact.breakfastV">Offert</span><span class="label" data-i18n="fact.breakfast">Petit-déjeuner</span></li>
+      <li data-reveal><span class="facts__v" data-i18n="fact.breakfastV">Offert</span><span class="label" data-i18n="fact.breakfast">Petit-déjeuner, chaque matin</span></li>
       <li data-reveal><span class="facts__v" data-i18n="fact.wifiV">Gratuit</span><span class="label" data-i18n="fact.wifi">Wi-Fi</span></li>
     </ul>
   </section>
@@ -213,89 +216,64 @@
   <div class="marquee" aria-hidden="true">
     <div class="marquee__track">
       <ul class="marquee__list">
-        <li data-i18n="m.wifi">Wi-Fi gratuit</li><li data-i18n="m.breakfast">Petit-déjeuner offert</li><li data-i18n="m.parking">Parking gratuit</li><li data-i18n="m.reception">Réception 24h/24</li>
-        <li data-i18n="m.pickup">Navette aéroport</li><li data-i18n="m.hall">Salle d’événements</li><li data-i18n="m.rooftop">Rooftop</li><li data-i18n="m.pets">Animaux bienvenus</li>
+        <li data-i18n="m.wifi">Wi-Fi gratuit</li><li data-i18n="m.breakfast">Petit-déjeuner offert chaque matin</li><li data-i18n="m.parking">Parking gratuit</li><li data-i18n="m.reception">Réception 24h/24</li>
+        <li data-i18n="m.pickup">Navette aéroport</li><li data-i18n="m.pets">Animaux bienvenus</li>
       </ul>
     </div>
   </div>
 
-  <!-- 01 ROOMS -->
+  <!-- 01 ROOMS: one room type, 8 identical rooms. Desktop: pinned showcase, scrolling steps through the photos. -->
   <section class="rooms" id="chambres" aria-labelledby="rooms-title">
+    <div class="rooms__intro wrap grid">
+      <header class="sec-head">
+        <p class="sec-num"><span data-count="1">01</span></p>
+        <p class="label" data-i18n="rooms.label">Chambres</p>
+        <h2 class="sec-title" id="rooms-title" data-split data-i18n="rooms.title">Dormir <em>bien</em>, tout simplement.</h2>
+      </header>
+      <p class="rooms__lead" data-reveal data-i18n="rooms.intro">Une seule catégorie, un seul prix : 70 USD la nuit, petit-déjeuner offert chaque matin. Chaque chambre accueille deux personnes, ou une petite famille.</p>
+      <p class="rooms__price" data-reveal><span class="rooms__big">70</span><span>USD <span data-i18n="rooms.perNight">/ nuit</span></span></p>
+    </div>
     <div class="rooms__pin">
-      <div class="rooms__track">
-        <div class="rooms__intro panel">
-          <header class="sec-head">
-            <p class="sec-num"><span data-count="1">01</span></p>
-            <p class="label" data-i18n="rooms.label">Chambres</p>
-            <h2 class="sec-title" id="rooms-title" data-split data-i18n="rooms.title">Dormir <em>bien</em>, tout simplement.</h2>
-          </header>
-          <p class="rooms__lead" data-reveal data-i18n="rooms.intro">Huit chambres, deux catégories, un seul prix : 70 USD la nuit, petit-déjeuner compris. Chaque chambre accueille deux personnes.</p>
-          <p class="rooms__price" data-reveal><span class="rooms__big">70</span><span>USD <span data-i18n="rooms.perNight">/ nuit</span></span></p>
-          <p class="rooms__hint" aria-hidden="true"><svg class="ic"><use href="#i-arrow"/></svg></p>
+      <article class="room" id="room-deluxe" aria-labelledby="deluxe-name">
+        <div class="room__media"><div class="slider" data-set="room"></div></div>
+        <div class="room__info">
+          <p class="label room__count" data-i18n="rooms.count">8 chambres Deluxe, toutes identiques</p>
+          <h3 class="room__name" id="deluxe-name" data-i18n="room.deluxe">Chambre Deluxe</h3>
+          <p class="room__desc" data-i18n="room.deluxeDesc">La lumière entre par la grande porte vitrée du balcon. Un lit king-size, un canapé, un bureau près de la fenêtre.</p>
+          <div class="room__groups">
+            <div class="amen-g" data-group="room">
+              <p class="label room__in" data-i18n="room.inRoom">Dans la chambre</p>
+              <ul class="amen">
+                <li><svg class="ic"><use href="#i-bed"/></svg><span data-i18n="am.bed">Lit king-size</span></li>
+                <li><svg class="ic"><use href="#i-users"/></svg><span data-i18n="am.guests">2 personnes (une famille)</span></li>
+                <li><svg class="ic"><use href="#i-tv"/></svg><span data-i18n="am.tv">Smart TV</span></li>
+                <li><svg class="ic"><use href="#i-ac"/></svg><span data-i18n="am.ac">Climatisation</span></li>
+                <li><svg class="ic"><use href="#i-fan"/></svg><span data-i18n="am.fan">Ventilateur de plafond</span></li>
+                <li><svg class="ic"><use href="#i-desk"/></svg><span data-i18n="am.desk">Bureau</span></li>
+                <li><svg class="ic"><use href="#i-sofa"/></svg><span data-i18n="am.sofa">Canapé</span></li>
+                <li><svg class="ic"><use href="#i-wardrobe"/></svg><span data-i18n="am.wardrobe">Armoire</span></li>
+                <li><svg class="ic"><use href="#i-balcony"/></svg><span data-i18n="am.balcony">Balcon privé</span></li>
+                <li><svg class="ic"><use href="#i-wifi"/></svg><span data-i18n="am.wifi">Wi-Fi gratuit</span></li>
+              </ul>
+            </div>
+            <div class="amen-g" data-group="bath">
+              <p class="label room__in" data-i18n="room.inBath">Salle de bain</p>
+              <ul class="amen">
+                <li><svg class="ic"><use href="#i-drop"/></svg><span data-i18n="am.bathroom">Salle de bain et toilettes privées</span></li>
+                <li><svg class="ic"><use href="#i-clock"/></svg><span data-i18n="am.hot">Eau chaude 24h/24</span></li>
+              </ul>
+              <ul class="tags amen__tags"><li data-i18n="am.towels">Serviettes</li><li data-i18n="am.robes">Peignoirs</li><li data-i18n="am.slippers">Chaussons</li><li data-i18n="am.dryer">Sèche-cheveux</li><li data-i18n="am.brush">Brosses à dents</li><li data-i18n="am.shampoo">Shampoing</li><li data-i18n="am.cond">Après-shampoing</li><li data-i18n="am.soap">Savon</li><li data-i18n="am.cap">Bonnet de douche</li></ul>
+            </div>
+          </div>
+          <div class="room__foot">
+            <p class="room__price">70 USD <span data-i18n="rooms.perNight">/ nuit</span><span class="room__bf" data-i18n="rooms.breakfast">Petit-déjeuner offert chaque matin</span></p>
+            <div class="room__cta">
+              <a class="btn btn--clay" href="#reservation"><span class="btn__t" data-i18n="room.book">Réserver cette chambre</span><span class="btn__a" aria-hidden="true"><svg class="ic"><use href="#i-arrow"/></svg><svg class="ic"><use href="#i-arrow"/></svg></span></a>
+              <button class="ulink room__all" type="button" data-album="room" data-i18n="room.photos">Toutes les photos</button>
+            </div>
+          </div>
         </div>
-
-        <article class="room panel" id="room-deluxe" aria-labelledby="deluxe-name">
-          <div class="room__media"><div class="slider" data-set="deluxe"></div></div>
-          <div class="room__info">
-            <p class="room__idx"><span>01</span> / 02</p>
-            <h3 class="room__name" id="deluxe-name" data-i18n="room.deluxe">Chambre Deluxe</h3>
-            <p class="room__desc" data-i18n="room.deluxeDesc">La lumière entre par la grande porte vitrée du balcon. Un lit king-size, un canapé, un bureau près de la fenêtre.</p>
-            <p class="label room__in" data-i18n="room.inRoom">Dans la chambre</p>
-            <ul class="amen">
-              <li><svg class="ic"><use href="#i-bed"/></svg><span data-i18n="am.bed">Lit king-size</span></li>
-              <li><svg class="ic"><use href="#i-users"/></svg><span data-i18n="am.guests">2 personnes</span></li>
-              <li><svg class="ic"><use href="#i-ac"/></svg><span data-i18n="am.ac">Climatisation</span></li>
-              <li><svg class="ic"><use href="#i-fan"/></svg><span data-i18n="am.fan">Ventilateur de plafond</span></li>
-              <li><svg class="ic"><use href="#i-tv"/></svg><span data-i18n="am.tv">Smart TV</span></li>
-              <li><svg class="ic"><use href="#i-desk"/></svg><span data-i18n="am.desk">Bureau</span></li>
-              <li><svg class="ic"><use href="#i-sofa"/></svg><span data-i18n="am.sofa">Canapé</span></li>
-              <li><svg class="ic"><use href="#i-wardrobe"/></svg><span data-i18n="am.wardrobe">Armoire</span></li>
-              <li><svg class="ic"><use href="#i-balcony"/></svg><span data-i18n="am.balcony">Balcon privé</span></li>
-              <li><svg class="ic"><use href="#i-drop"/></svg><span data-i18n="am.bath">Salle de bain privée, eau chaude</span></li>
-              <li><svg class="ic"><use href="#i-wifi"/></svg><span data-i18n="am.wifi">Wi-Fi gratuit</span></li>
-              <li><svg class="ic"><use href="#i-cup"/></svg><span data-i18n="am.breakfast">Petit-déjeuner offert</span></li>
-            </ul>
-            <div class="room__foot">
-              <p class="room__price">70 USD <span data-i18n="rooms.perNight">/ nuit</span></p>
-              <div class="room__cta">
-                <a class="btn btn--clay" href="#reservation" data-prefill="deluxe"><span class="btn__t" data-i18n="room.book">Réserver cette chambre</span><span class="btn__a" aria-hidden="true"><svg class="ic"><use href="#i-arrow"/></svg><svg class="ic"><use href="#i-arrow"/></svg></span></a>
-                <button class="ulink room__all" type="button" data-album="deluxe" data-i18n="room.photos">Toutes les photos</button>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="room panel" id="room-family" aria-labelledby="family-name">
-          <div class="room__media"><div class="slider" data-set="family"></div></div>
-          <div class="room__info">
-            <p class="room__idx"><span>02</span> / 02</p>
-            <h3 class="room__name" id="family-name" data-i18n="room.family">Chambre Familiale</h3>
-            <p class="room__desc" data-i18n="room.familyDesc">Un lit king-size, une grande armoire et un balcon privé. De quoi poser ses valises et prendre son temps.</p>
-            <p class="label room__in" data-i18n="room.inRoom">Dans la chambre</p>
-            <ul class="amen">
-              <li><svg class="ic"><use href="#i-bed"/></svg><span data-i18n="am.bed">Lit king-size</span></li>
-              <li><svg class="ic"><use href="#i-users"/></svg><span data-i18n="am.guests">2 personnes</span></li>
-              <li><svg class="ic"><use href="#i-ac"/></svg><span data-i18n="am.ac">Climatisation</span></li>
-              <li><svg class="ic"><use href="#i-fan"/></svg><span data-i18n="am.fan">Ventilateur de plafond</span></li>
-              <li><svg class="ic"><use href="#i-tv"/></svg><span data-i18n="am.tv">Smart TV</span></li>
-              <li><svg class="ic"><use href="#i-desk"/></svg><span data-i18n="am.desk">Bureau</span></li>
-              <li><svg class="ic"><use href="#i-sofa"/></svg><span data-i18n="am.sofa">Canapé</span></li>
-              <li><svg class="ic"><use href="#i-wardrobe"/></svg><span data-i18n="am.wardrobe">Armoire</span></li>
-              <li><svg class="ic"><use href="#i-balcony"/></svg><span data-i18n="am.balcony">Balcon privé</span></li>
-              <li><svg class="ic"><use href="#i-drop"/></svg><span data-i18n="am.bath">Salle de bain privée, eau chaude</span></li>
-              <li><svg class="ic"><use href="#i-wifi"/></svg><span data-i18n="am.wifi">Wi-Fi gratuit</span></li>
-              <li><svg class="ic"><use href="#i-cup"/></svg><span data-i18n="am.breakfast">Petit-déjeuner offert</span></li>
-            </ul>
-            <div class="room__foot">
-              <p class="room__price">70 USD <span data-i18n="rooms.perNight">/ nuit</span></p>
-              <div class="room__cta">
-                <a class="btn btn--clay" href="#reservation" data-prefill="family"><span class="btn__t" data-i18n="room.book">Réserver cette chambre</span><span class="btn__a" aria-hidden="true"><svg class="ic"><use href="#i-arrow"/></svg><svg class="ic"><use href="#i-arrow"/></svg></span></a>
-                <button class="ulink room__all" type="button" data-album="family" data-i18n="room.photos">Toutes les photos</button>
-              </div>
-            </div>
-          </div>
-        </article>
-      </div>
+      </article>
     </div>
   </section>
 
@@ -310,7 +288,7 @@
     <figure class="ph resto__big" data-photo="restaurant" data-ratio="5/6" data-sizes="(min-width: 1024px) 50vw, 100vw"></figure>
     <figure class="ph resto__small" data-photo="food" data-ratio="1/1" data-sizes="(min-width: 1024px) 25vw, 60vw"></figure>
     <div class="resto__text">
-      <p class="body-l" data-reveal data-i18n="resto.body">Le restaurant Mi-Cassa sert une cuisine congolaise et une cuisine indienne, avec des plats végétariens et non végétariens. Le petit-déjeuner est offert à nos hôtes.</p>
+      <p class="body-l" data-reveal data-i18n="resto.body">Le restaurant Mi-Cassa sert une cuisine congolaise et une cuisine indienne, avec des plats végétariens et non végétariens. Le petit-déjeuner est offert chaque matin à nos hôtes.</p>
       <ul class="tags" data-reveal>
         <li data-i18n="resto.t1">Cuisine congolaise</li><li data-i18n="resto.t2">Cuisine indienne</li><li data-i18n="resto.t3">Végétarien & non végétarien</li><li data-i18n="resto.t4">Petit-déjeuner offert</li>
       </ul>
@@ -318,7 +296,8 @@
     </div>
   </section>
 
-  <!-- 03 HALL & ROOFTOP -->
+  <!-- 03 HALL & ROOFTOP: not open yet. To switch it back on, remove the comment markers around this section, put back its
+       nav links (header + menu), the "hall"/"rooftop" gallery slots in js/photos.js, the marquee items and the schema amenities.
   <section class="venue" id="salle" aria-labelledby="venue-title">
     <div class="wrap grid">
       <header class="sec-head venue__head">
@@ -337,18 +316,20 @@
       <figure class="ph ph--dark venue__roof" data-photo="rooftop" data-ratio="3/4" data-sizes="(min-width: 1024px) 25vw, 60vw"></figure>
     </div>
   </section>
+  -->
 
   <!-- 04 SERVICES -->
   <section class="svc wrap grid" aria-labelledby="svc-title">
     <header class="sec-head svc__head">
-      <p class="sec-num"><span data-count="4">04</span></p>
+      <p class="sec-num"><span data-count="3">03</span></p>
       <p class="label" data-i18n="svc.label">Services</p>
       <h2 class="sec-title" id="svc-title" data-split data-i18n="svc.title">Tout est <em>prévu</em>.</h2>
     </header>
     <ol class="svc__list">
       <li data-reveal><svg class="ic"><use href="#i-parking"/></svg><h3 data-i18n="svc.parking">Parking gratuit</h3><p data-i18n="svc.parkingD">Pour nos hôtes, sans frais.</p></li>
+      <li data-reveal><svg class="ic"><use href="#i-cup"/></svg><h3 data-i18n="svc.breakfast">Petit-déjeuner offert</h3><p data-i18n="svc.breakfastD">Chaque matin, pour chaque hôte.</p></li>
       <li data-reveal><svg class="ic"><use href="#i-clock"/></svg><h3 data-i18n="svc.reception">Réception 24h/24</h3><p data-i18n="svc.receptionD">Arrivée tardive ou départ à l’aube, quelqu’un vous accueille.</p></li>
-      <li data-reveal><svg class="ic"><use href="#i-plane"/></svg><h3 data-i18n="svc.pickup">Navette aéroport</h3><p data-i18n="svc.pickupD">25 USD. À demander au moment de réserver.</p></li>
+      <li data-reveal><svg class="ic"><use href="#i-plane"/></svg><h3 data-i18n="svc.pickup">Navette aéroport</h3><p data-i18n="svc.pickupD">25 USD par trajet, de l’aéroport à l’hôtel ou de l’hôtel à l’aéroport. À réserver au moins 24h à l’avance.</p></li>
       <li data-reveal><svg class="ic"><use href="#i-ac"/></svg><h3 data-i18n="svc.ac">Climatisation</h3><p data-i18n="svc.acD">Dans chaque chambre, avec un ventilateur de plafond.</p></li>
       <li data-reveal><svg class="ic"><use href="#i-balcony"/></svg><h3 data-i18n="svc.balcony">Balcon privé</h3><p data-i18n="svc.balconyD">Chaque chambre a le sien.</p></li>
       <li data-reveal><svg class="ic"><use href="#i-drop"/></svg><h3 data-i18n="svc.water">Eau chaude</h3><p data-i18n="svc.waterD">Une salle de bain privée dans chaque chambre.</p></li>
@@ -370,7 +351,7 @@
   <!-- 05 ACCESS -->
   <section class="acc wrap grid" id="acces" aria-labelledby="acc-title">
     <header class="sec-head acc__head">
-      <p class="sec-num"><span data-count="5">05</span></p>
+      <p class="sec-num"><span data-count="4">04</span></p>
       <p class="label" data-i18n="acc.label">Accès</p>
       <h2 class="sec-title" id="acc-title" data-split data-i18n="acc.title">Nous <em>trouver</em>.</h2>
     </header>
@@ -407,8 +388,8 @@
       <div class="acc-item" data-reveal><h3><button type="button" aria-expanded="false" aria-controls="faq-a1" id="faq-b1"><span data-i18n="faq.q1">Arrivée et départ</span><svg class="ic"><use href="#i-plus"/></svg></button></h3><div class="acc-item__p" id="faq-a1" role="region" aria-labelledby="faq-b1" hidden><p data-i18n="faq.a1">Arrivée à partir de 11 h 00. Départ au plus tard à 11 h 00.</p></div></div>
       <div class="acc-item" data-reveal><h3><button type="button" aria-expanded="false" aria-controls="faq-a2" id="faq-b2"><span data-i18n="faq.q2">Pièce d’identité</span><svg class="ic"><use href="#i-plus"/></svg></button></h3><div class="acc-item__p" id="faq-a2" role="region" aria-labelledby="faq-b2" hidden><p data-i18n="faq.a2">Une pièce d’identité est demandée pour chaque personne.</p></div></div>
       <div class="acc-item" data-reveal><h3><button type="button" aria-expanded="false" aria-controls="faq-a3" id="faq-b3"><span data-i18n="faq.q3">Animaux</span><svg class="ic"><use href="#i-plus"/></svg></button></h3><div class="acc-item__p" id="faq-a3" role="region" aria-labelledby="faq-b3" hidden><p data-i18n="faq.a3">Les animaux sont les bienvenus. Ils restent avec vous dans la chambre.</p></div></div>
-      <div class="acc-item" data-reveal><h3><button type="button" aria-expanded="false" aria-controls="faq-a4" id="faq-b4"><span data-i18n="faq.q4">Paiement</span><svg class="ic"><use href="#i-plus"/></svg></button></h3><div class="acc-item__p" id="faq-a4" role="region" aria-labelledby="faq-b4" hidden><p data-i18n="faq.a4">Le paiement se fait directement à l’hôtel.</p></div></div>
-      <div class="acc-item" data-reveal><h3><button type="button" aria-expanded="false" aria-controls="faq-a5" id="faq-b5"><span data-i18n="faq.q5">Navette aéroport</span><svg class="ic"><use href="#i-plus"/></svg></button></h3><div class="acc-item__p" id="faq-a5" role="region" aria-labelledby="faq-b5" hidden><p data-i18n="faq.a5">25 USD. Cochez l’option dans le formulaire de réservation.</p></div></div>
+      <div class="acc-item" data-reveal><h3><button type="button" aria-expanded="false" aria-controls="faq-a4" id="faq-b4"><span data-i18n="faq.q4">Paiement</span><svg class="ic"><use href="#i-plus"/></svg></button></h3><div class="acc-item__p" id="faq-a4" role="region" aria-labelledby="faq-b4" hidden><p data-i18n="faq.a4">En espèces uniquement, directement à l’hôtel. Pas de paiement en ligne ni par carte.</p></div></div>
+      <div class="acc-item" data-reveal><h3><button type="button" aria-expanded="false" aria-controls="faq-a5" id="faq-b5"><span data-i18n="faq.q5">Navette aéroport</span><svg class="ic"><use href="#i-plus"/></svg></button></h3><div class="acc-item__p" id="faq-a5" role="region" aria-labelledby="faq-b5" hidden><p data-i18n="faq.a5">25 USD par trajet : 25 USD de l’aéroport à l’hôtel, 25 USD de l’hôtel à l’aéroport. À réserver au moins 24h à l’avance, en cochant le ou les trajets dans le formulaire de réservation.</p></div></div>
     </div>
   </section>
 
@@ -427,27 +408,30 @@
           <label class="field"><span class="label" data-i18n="book.departure">Départ</span><input type="date" name="out" required></label>
         </div>
         <div class="form__row">
-          <label class="field"><span class="label" data-i18n="book.room">Chambre</span>
-            <select name="room"><option value="deluxe" data-i18n="room.deluxe">Chambre Deluxe</option><option value="family" data-i18n="room.family">Chambre Familiale</option></select>
-          </label>
           <label class="field"><span class="label" data-i18n="book.guests">Personnes</span>
             <select name="guests"><option value="1" data-i18n="book.guest1">1 personne</option><option value="2" selected data-i18n="book.guest2">2 personnes</option></select>
           </label>
+          <label class="field"><span class="label" data-i18n="book.name">Votre nom</span><input type="text" name="name" autocomplete="name" required maxlength="80"></label>
         </div>
         <p class="form__hint" data-i18n="book.perRoom">Deux personnes par chambre.</p>
-        <label class="field"><span class="label" data-i18n="book.name">Votre nom</span><input type="text" name="name" autocomplete="name" required maxlength="80"></label>
-        <label class="check"><input type="checkbox" name="pickup"><span class="check__box" aria-hidden="true"></span><span><span data-i18n="book.pickup">Navette aéroport</span> <span class="check__note" data-i18n="book.pickupNote">+25 USD, à l’arrivée</span></span></label>
+        <div class="picks">
+          <label class="check"><input type="checkbox" name="pickIn"><span class="check__box" aria-hidden="true"></span><span><span data-i18n="book.pickupIn">Navette aéroport → hôtel</span> <span class="check__note">+25 USD</span></span></label>
+          <label class="check"><input type="checkbox" name="pickOut"><span class="check__box" aria-hidden="true"></span><span><span data-i18n="book.pickupOut">Navette hôtel → aéroport</span> <span class="check__note">+25 USD</span></span></label>
+          <p class="form__hint picks__hint" data-i18n="book.pickupHint">À réserver au moins 24h à l’avance.</p>
+          <p class="form__late" role="status" hidden><span data-i18n="book.pickupLate">Votre arrivée est dans moins de 24h : la navette doit être réservée 24h avant. Vous pouvez tout de même envoyer votre demande, nous vous dirons si elle reste possible.</span></p>
+        </div>
         <p class="form__err" role="alert" aria-live="assertive"></p>
 
         <aside class="sum" aria-live="polite">
           <p class="label label--light" data-i18n="sum.title">Votre séjour</p>
           <div class="sum__rows">
             <p class="sum__row"><span class="sum__k" data-sum="stay"></span><span class="sum__v" data-sum="stayV"></span></p>
-            <p class="sum__row sum__pick" hidden><span class="sum__k" data-i18n="sum.pickup">Navette aéroport</span><span class="sum__v">25 USD</span></p>
+            <p class="sum__row" data-pick="in" hidden><span class="sum__k" data-i18n="book.pickupIn">Navette aéroport → hôtel</span><span class="sum__v">25 USD</span></p>
+            <p class="sum__row" data-pick="out" hidden><span class="sum__k" data-i18n="book.pickupOut">Navette hôtel → aéroport</span><span class="sum__v">25 USD</span></p>
           </div>
           <p class="sum__empty" data-i18n="sum.empty">Choisissez vos dates pour voir le total.</p>
           <div class="sum__total"><span class="sum__k" data-i18n="sum.total">Total</span><span class="sum__num"><span class="roll" aria-hidden="true"></span><span class="sr" data-sum="total">0</span> USD</span></div>
-          <p class="sum__pay" data-i18n="sum.pay">Paiement à l’hôtel</p>
+          <p class="sum__pay" data-i18n="sum.pay">Paiement en espèces à l’hôtel</p>
           <button class="btn btn--clay btn--wide" type="submit"><svg class="ic btn__i" aria-hidden="true"><use href="#i-wa"/></svg><span class="btn__t" data-i18n="book.send">Envoyer sur WhatsApp</span></button>
         </aside>
       </form>

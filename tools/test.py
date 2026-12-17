@@ -3,6 +3,7 @@ import sys, datetime as dt
 from urllib.parse import unquote
 from playwright.sync_api import sync_playwright
 
+sys.stdout.reconfigure(encoding="utf-8")  # the message has → arrows
 url, out = sys.argv[1], sys.argv[2]
 fails = []
 def check(ok, what):
@@ -41,16 +42,34 @@ with sync_playwright() as p:
     page.fill("#form [name=in]", d_in.isoformat())
     page.fill("#form [name=out]", d_out.isoformat())
     page.fill("#form [name=name]", "Test Client")
-    page.check("#form [name=pickup]", force=True)
+    check(page.locator("#form [name=room]").count() == 0, "no room-type field")
+    check(page.locator(".slider .slide").count() == 7, "room showcase has all 7 photos")
+    body = page.inner_text("body")
+    check("Familiale" not in body and "Rooftop" not in body and page.locator("#salle").count() == 0, "no family room / hall & rooftop")
+    page.check("#form [name=pickIn]", force=True)
     page.wait_for_timeout(300)
-    check(page.inner_text("[data-sum=total]") == "235", f"total 3 nights + pickup = 235 ({page.inner_text('[data-sum=total]')})")
+    check(page.inner_text("[data-sum=total]") == "235", f"total 3 nights + 1 transfer = 235 ({page.inner_text('[data-sum=total]')})")
+    page.check("#form [name=pickOut]", force=True)
+    page.wait_for_timeout(300)
+    check(page.inner_text("[data-sum=total]") == "260", f"total 3 nights + 2 transfers = 260 ({page.inner_text('[data-sum=total]')})")
+    check(not page.is_visible(".form__late"), "no 24h note when arrival is 3 days away")
+    check("espèces" in page.inner_text(".sum__pay").lower(), "cash payment in summary")
     check(page.get_attribute("#form [name=in]", "min") == today.isoformat(), "arrival min = today")
     check(page.get_attribute("#form [name=out]", "min") == (d_in + dt.timedelta(days=1)).isoformat(), "departure min = arrival + 1")
     page.click("#form button[type=submit]"); page.wait_for_timeout(300)
     opened = page.evaluate("window.__opened") or ""
     msg = unquote(opened.split("text=", 1)[-1])
     check(opened.startswith("https://wa.me/243984188271?text="), "WhatsApp URL")
-    check("Nuits : 3" in msg and "Navette aéroport : oui (25 USD)" in msg and "235 USD" in msg and "Test Client" in msg, "FR message filled")
+    check("Nuits : 3" in msg and "Navette aéroport → hôtel : oui (25 USD)" in msg and "Navette hôtel → aéroport : oui (25 USD)" in msg
+          and "260 USD" in msg and "espèces" in msg and "Test Client" in msg, "FR message filled")
+    # arrival today + transfer: gentle note, sending still allowed
+    page.fill("#form [name=in]", today.isoformat()); page.fill("#form [name=out]", d_out.isoformat()); page.wait_for_timeout(200)
+    check(page.is_visible(".form__late"), "24h note when arrival is today")
+    page.evaluate("window.__opened = null"); page.click("#form button[type=submit]"); page.wait_for_timeout(200)
+    check(bool(page.evaluate("window.__opened")), "still sends with the 24h note")
+    page.uncheck("#form [name=pickIn]", force=True); page.uncheck("#form [name=pickOut]", force=True); page.wait_for_timeout(200)
+    check(not page.is_visible(".form__late"), "24h note hides with no transfer")
+    page.fill("#form [name=in]", d_in.isoformat())
     print("---\n" + msg + "\n---")
     # bad order
     page.fill("#form [name=out]", d_in.isoformat()); page.wait_for_timeout(100)
@@ -82,6 +101,9 @@ with sync_playwright() as p:
     page.evaluate("document.querySelector('#chambres').scrollIntoView()"); page.wait_for_timeout(300)
     page.mouse.wheel(0, 700); page.wait_for_timeout(2500)
     page.screenshot(path=f"{out}/rooms-snap.png")
+    page.mouse.wheel(0, 1600); page.wait_for_timeout(2500)
+    check(not page.inner_text(".slider__count").startswith("01"), f"scrolling the pinned showcase changes photo ({page.inner_text('.slider__count')})")
+    page.screenshot(path=f"{out}/rooms-snap-2.png")
     check(not errs, f"no page errors {errs[:3]}")
     ctx.close()
 
@@ -96,6 +118,9 @@ with sync_playwright() as p:
     page.keyboard.press("Escape"); page.wait_for_timeout(900)
     check(not page.is_visible("#menu"), "Esc closes menu")
     check(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "no horizontal overflow at 360")
+    for sel, name in (("#chambres .room", "rooms-360"), (".room__groups", "amen-360"), ("#form", "form-360")):
+        page.locator(sel).scroll_into_view_if_needed(); page.wait_for_timeout(1800)
+        page.screenshot(path=f"{out}/{name}.png")
     ctx.close()
 
     # ---------- first visit: intro loader then hero

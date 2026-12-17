@@ -173,7 +173,6 @@
   const sliders = {};
   $$('.slider').forEach((el) => {
     const set = el.dataset.set, names = P[set] || [], n = names.length;
-    const name = set === 'deluxe' ? 'room.deluxe' : 'room.family';
     el.innerHTML = `<div class="slider__stage">${names.map((nm, i) => `<div class="slide${i ? '' : ' is-on'}">${imgHTML(nm, '(min-width: 1024px) 62vw, 100vw', `alt.${nm}`)}</div>`).join('')}</div>
       <div class="slider__ui">
         <button class="slider__btn" type="button" data-i18n-attr="aria-label=room.prev"><svg class="ic"><use href="#i-arrow-l"/></svg></button>
@@ -182,13 +181,15 @@
       </div>`;
     el.setAttribute('role', 'group');
     el.setAttribute('aria-roledescription', 'carousel');
-    el.dataset.i18nAttr = `aria-label=${name}`;
+    el.dataset.i18nAttr = 'aria-label=room.deluxe';
+    const card = el.closest('.room');
     const slides = $$('.slide', el), bar = $('.slider__bar i', el), count = $('.slider__count', el);
     const [prev, next] = $$('.slider__btn', el);
     let i = 0;
     const paint = () => {
       count.textContent = `${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
       if (motion) G.to(bar, { scaleX: (i + 1) / n, duration: 1, ease: EXPO }); else bar.style.transform = `scaleX(${(i + 1) / n})`;
+      if (card) card.classList.toggle('is-bath', names[i].startsWith('bath'));  // highlights the matching amenity list
     };
     function go(to) {
       to = (to + n) % n;
@@ -202,8 +203,10 @@
       }
       i = to; paint();
     }
-    prev.addEventListener('click', () => go(i - 1));
-    next.addEventListener('click', () => go(i + 1));
+    // when the showcase is pinned, scroll drives the photos, so the arrows scroll instead (el._nav)
+    const step = (d) => (el._nav ? el._nav(i + d) : go(i + d));
+    prev.addEventListener('click', () => step(-1));
+    next.addEventListener('click', () => step(1));
     // drag / swipe; a click without a drag opens the photo large
     const stage = $('.slider__stage', el);
     let x0 = null, moved = false;
@@ -212,12 +215,12 @@
     stage.addEventListener('pointerup', (e) => {
       if (x0 === null) return;
       const dx = e.clientX - x0; x0 = null;
-      if (Math.abs(dx) > 45) go(dx < 0 ? i + 1 : i - 1);
+      if (Math.abs(dx) > 45) step(dx < 0 ? 1 : -1);
       else if (!moved) openLB(set, i, $('img', slides[i]));
     });
     stage.addEventListener('pointercancel', () => { x0 = null; });
     paint();
-    sliders[set] = { get i() { return i; }, img: () => $('img', slides[i]) };
+    sliders[set] = { el, n, go, get i() { return i; }, img: () => $('img', slides[i]) };
   });
 
   // images in the rooms (and the off-screen horizontal panels) start loading once the section is near
@@ -353,7 +356,6 @@
     const target = id === 'top' ? 0 : document.getElementById(id);
     if (target === null) return;
     e.preventDefault();
-    if (a.dataset.prefill) { form.room.value = a.dataset.prefill; updateSummary(true); }
     const go = () => {
       scrollToEl(target);
       const el = target || document.getElementById('main');
@@ -463,15 +465,21 @@
     totalSR.textContent = n;
   }
 
+  // 25 USD per transfer trip, each way ticked separately
+  const total = (n) => n * PRICE + PICKUP * (form.pickIn.checked + form.pickOut.checked);
   function updateSummary(animate) {
-    const n = nights(), pick = form.pickup.checked;
+    const n = nights(), pin = form.pickIn.checked, pout = form.pickOut.checked;
     const stay = $('[data-sum="stay"]'), stayV = $('[data-sum="stayV"]');
     stay.parentElement.hidden = !n;
-    $('.sum__pick').hidden = !(n && pick);
+    $('[data-pick="in"]').hidden = !(n && pin);
+    $('[data-pick="out"]').hidden = !(n && pout);
     $('.sum__empty').hidden = !!n;
     stay.textContent = `${n} ${n > 1 ? t('book.nights') : t('book.night')} × ${PRICE} USD`;
     stayV.textContent = `${n * PRICE} USD`;
-    setRoll(n ? n * PRICE + (pick ? PICKUP : 0) : 0, animate);
+    setRoll(n ? total(n) : 0, animate);
+    // transfers need 24 h notice: gentle note (sending stays allowed) when arrival is today
+    const a = parse(form.in.value);
+    $('.form__late').hidden = !((pin || pout) && a && a < addDays(today, 1));
   }
   form.addEventListener('input', () => { err.textContent = ''; updateSummary(true); });
   form.addEventListener('change', () => { syncMin(form); updateSummary(true); });
@@ -491,16 +499,16 @@
     if (!form.in.value || !form.out.value || parse(form.in.value) < today) { err.textContent = t('book.errDates'); return form.in.focus(); }
     if (!n) { err.textContent = t('book.errOrder'); return form.out.focus(); }
     if (!name) { err.textContent = t('book.errName'); return form.name.focus(); }
-    const pick = form.pickup.checked;
     const vals = {
       name,
-      room: t(form.room.value === 'deluxe' ? 'room.deluxe' : 'room.family'),
+      room: t('room.deluxe'),
       arrival: fmtDate(parse(form.in.value)),
       departure: fmtDate(parse(form.out.value)),
       nights: n,
       guests: form.guests.value,
-      pickup: pick ? t('wa.yes') : t('wa.no'),
-      total: n * PRICE + (pick ? PICKUP : 0),
+      pickIn: t(form.pickIn.checked ? 'wa.yes' : 'wa.no'),
+      pickOut: t(form.pickOut.checked ? 'wa.yes' : 'wa.no'),
+      total: total(n),
     };
     const msg = t('wa.book').replace(/\{(\w+)\}/g, (_, k) => vals[k]);
     window.open(`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
@@ -575,28 +583,25 @@
       G.to('.hero__copy', { y: small ? -40 : -110, opacity: 0, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom 25%', scrub: true } });
     }
 
-    // rooms: pinned horizontal scroll on large screens, normal stack elsewhere
+    // rooms: on large screens the showcase pins and scrolling steps through every photo; normal stack + swipe elsewhere
     mm.add('(min-width: 1024px) and (min-height: 680px)', () => {
-      const rooms = $('.rooms'), track = $('.rooms__track');
+      const rooms = $('.rooms'), sl = sliders.room, last = sl.n - 1;
       rooms.classList.add('is-pinned');
-      const dist = () => track.scrollWidth - innerWidth;
-      const tw = G.to(track, {
-        x: () => -dist(), ease: 'none',
-        scrollTrigger: {
-          trigger: '.rooms__pin', pin: true, start: 'top top', end: () => `+=${dist()}`, scrub: reduce ? true : 0.9, invalidateOnRefresh: true, anticipatePin: 1,
-          // settle on the intro or on a whole room, never halfway
-          snap: { snapTo: (v) => { const pts = [0, ...$$('.room', track).map((r) => Math.min(1, r.offsetLeft / dist()))]; return pts.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a)); }, duration: { min: 0.4, max: 1 }, delay: 0.12, ease: 'power3.inOut' },
-        },
+      const st = ST.create({
+        trigger: '.rooms__pin', pin: true, start: 'top top', end: () => `+=${last * innerHeight * 0.65}`,
+        invalidateOnRefresh: true, anticipatePin: 1,
+        snap: last > 0 && { snapTo: 1 / last, duration: { min: 0.35, max: 0.9 }, delay: 0.12, ease: 'power3.inOut' },
+        onUpdate: (self) => sl.go(Math.round(self.progress * last)),
       });
+      sl.el._nav = (to) => {
+        const y = st.start + (st.end - st.start) * Math.max(0, Math.min(last, to)) / (last || 1);
+        if (lenis) lenis.scrollTo(y, { duration: 1 }); else scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+      };
       if (!reduce) {
-        $$('.room').forEach((room) => {
-          G.from($$('.room__info > *', room), {
-            x: 70, opacity: 0, duration: 1, stagger: 0.06, ease: P3,
-            scrollTrigger: { trigger: room, containerAnimation: tw, start: 'left 65%', toggleActions: 'play none none none' },
-          });
-        });
+        G.from('.room__media', { clipPath: 'inset(0% 0% 100% 0%)', duration: 1.4, ease: 'expo.inOut', clearProps: 'clipPath', scrollTrigger: { trigger: '.rooms__pin', start: 'top 75%' } });
+        G.from('.room__info > *', { x: 70, opacity: 0, duration: 1, stagger: 0.06, ease: P3, scrollTrigger: { trigger: '.rooms__pin', start: 'top 60%' } });
       }
-      return () => rooms.classList.remove('is-pinned');
+      return () => { rooms.classList.remove('is-pinned'); delete sl.el._nav; };
     });
     mm.add('(max-width: 1023px), (max-height: 679px)', () => { revealPhotos($$('.slider')); });
   }
