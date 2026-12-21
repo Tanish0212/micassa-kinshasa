@@ -13,7 +13,16 @@ JOBS = {
     "balcony":       ("balcony",       (.03, 0, .97, 1),      .07, 1600),
     "bath-full":     ("bath-full",     (.02, .34, .82, .985), 0,   1600),  # below the heater cables
     "bath-sink":     ("bath-sink",     (.20, .37, .86, .975), 0,   1600),  # below the wires on the mirror
+    "restaurant":    ("restaurant",    (0, 0, 1, 1),          0,   1600),  # real photo from the hotel, toned down by tame()
+    # STOCK (Unsplash, see PHOTOS-STOCK.txt) — replace with real hotel photos
+    "stock-food-1":      ("stock-food-1",      (0, 0, 1, 1), 0, 1600),
+    "stock-food-2":      ("stock-food-2",      (0, 0, 1, 1), 0, 1600),
+    "stock-food-3":      ("stock-food-3",      (0, 0, 1, 1), 0, 1600),
+    "stock-food-4":      ("stock-food-4",      (0, .08, 1, .92), 0, 1600),
+    "stock-reception-1": ("stock-reception-1", (0, 0, 1, 1), 0, 1600),
+    "stock-welcome-1":   ("stock-welcome-1",   (0, 0, 1, 1), 0, 1600),
 }
+ONLY = __import__("sys").argv[1:]  # optional: names to (re)make, e.g.  python -I tools/photos.py restaurant
 
 
 def keystone(im, k):
@@ -44,6 +53,16 @@ def grade(im):
     return Image.fromarray((a * 255 + .5).astype(np.uint8))
 
 
+def tame(im):
+    """Restaurant photo: calm the yellow ceiling glow and saturation, no warming (it is already warm)."""
+    a = np.asarray(im, np.float32) / 255
+    lum = (a @ np.array([.299, .587, .114], np.float32))[..., None]
+    yellow = np.clip((np.minimum(a[..., :1], a[..., 1:2]) - a[..., 2:]) * 2.5, 0, 1) * np.clip(lum * 1.6 - .6, 0, 1)
+    a = a + (lum - a) * (.12 + .45 * yellow)              # -12% saturation, up to -57% on bright yellow glow
+    a = a - lum * .03                                       # tiny exposure pull so the lit ceiling isn't the brightest thing
+    return Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8))
+
+
 def save(im, path, cap):
     for q in range(84, 40, -4):
         buf = io.BytesIO()
@@ -55,10 +74,12 @@ def save(im, path, cap):
 
 
 for out, (src, (x0, y0, x1, y1), k, long) in JOBS.items():
+    if ONLY and out not in ONLY:
+        continue
     im = ImageOps.exif_transpose(Image.open(f"raw/{src}.jpg")).convert("RGB")
     w, h = im.size
     im = keystone(im.crop((int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h))), k)
-    im = grade(im)
+    im = tame(im) if out == "restaurant" else grade(im)
     for size, suffix in ((long, ""), (800, "-800")):
         r = im.copy()
         if suffix:  # mobile file is 800 px *wide*, so its srcset "800w" descriptor is true

@@ -8,11 +8,15 @@
  * (python -I tools/photos.py makes both files from raw/; add a line to its JOBS list.)
  */
 window.PHOTOS = {
+  // Restaurant (real photo from the hotel)
+  restaurant: 'restaurant',
+
+  // Free Unsplash stand-ins (list + sources in PHOTOS-STOCK.txt). Not the hotel itself.
+  exterior:   'stock-welcome-1',    // STOCK — replace with real hotel photo (no building yet: neutral welcome-tea detail)
+  reception:  'stock-reception-1',  // STOCK — replace with real hotel photo
+  food:       'stock-food-1',       // STOCK — replace with real hotel photo (pondu + fufu)
+
   // Photos still to come
-  exterior:   null,
-  reception:  null,
-  restaurant: null,
-  food:       null,
   hall:       null,
   rooftop:    null,
 
@@ -28,5 +32,8 @@ window.PHOTOS = {
   // Gallery, in order (photo names, or the slot names above)
   // ('hall' and 'rooftop' are left out while the hall & rooftop are not open)
   gallery: ['hero', 'exterior', 'room-wardrobe', 'bath-sink', 'restaurant', 'room-window',
-            'balcony', 'food', 'room-bed', 'bath-full', 'reception'],
+            'balcony', 'food', 'room-bed', 'bath-full', 'reception',
+            'stock-food-2',   // STOCK — replace with real hotel photo (grilled fish + plantains)
+            'stock-food-3',   // STOCK — replace with real hotel photo (Indian thali)
+            'stock-food-4'],  // STOCK — replace with real hotel photo (breakfast)
 };

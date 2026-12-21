@@ -126,7 +126,6 @@
   /* ---------------- photos ---------------- */
   const SLOT_ICON = { exterior: 'building', reception: 'bell', restaurant: 'fork', food: 'plate', hall: 'hall', rooftop: 'sun' };
   const resolve = (key) => (key in P ? P[key] : key);
-  const slotOf = (key) => (key in SLOT_ICON ? key : null);
 
   function imgHTML(name, sizes, altKey, eager) {
     const big = name === 'hero' ? 2400 : 1600;
@@ -135,7 +134,7 @@
   }
   const slotHTML = (key) => `<div class="slot"><svg class="ic" aria-hidden="true"><use href="#i-${SLOT_ICON[key] || 'camera'}"/></svg>`
     + `<span class="slot__cap" data-i18n="slot.${key}"></span><span class="slot__soon" data-i18n="slot.soon"></span></div>`;
-  const altFor = (key, name) => (slotOf(key) ? `slot.${key}` : `alt.${name}`);
+  const altFor = (key, name) => `alt.${name}`;  // every filled slot has its own alt.<photo> text, never the slot caption
 
   $$('[data-photo]').forEach((fig) => {
     const key = fig.dataset.photo, name = resolve(key);
