@@ -115,7 +115,7 @@
     });
     el.innerHTML = lines.map((l) => `<span class="line"><span>${l.join(' ')}</span></span>`).join('');
     el.style.visibility = 'visible';
-    if (motion && !el._shown) G.set($$('.line > span', el), reduce ? { opacity: 0 } : { yPercent: 112 });
+    if (motion && !el._shown) G.set($$('.line > span', el), reduce ? { opacity: 0 } : { yPercent: 140 });
   }
 
   function revealLines(el, delay = 0) {

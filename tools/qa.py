@@ -78,7 +78,7 @@ def new_page(b, w, lang):
     ctx.add_init_script(f"sessionStorage.setItem('micassa-intro','1'); localStorage.setItem('micassa-lang','{lang}'); window.open = (u) => {{ window.__opened = u; }}")
     pg = ctx.new_page()
     errs = []
-    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.on("pageerror", lambda e: "maps.googleapis.com" in (e.stack or "") or errs.append(str(e)))  # Google's own map script complains about fullscreen in WebKit
     pg.goto(url, wait_until="load")
     pg.wait_for_function("getComputedStyle(document.querySelector('.hero__title')).visibility === 'visible'")
     pg.wait_for_timeout(1500)

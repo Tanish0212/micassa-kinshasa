@@ -98,7 +98,7 @@ em { font-style: italic; }
 .body-l { font-size: var(--fs-body-l); line-height: 1.55; }
 
 /* split lines (masks) */
-.line { display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em; }
+.line { display: block; overflow: hidden; padding-bottom: .3em; margin-bottom: -.3em; }  /* room for the tails of y, g, p */
 .line > span { display: block; will-change: transform; }
 .w { white-space: nowrap; }  /* measure "petit-déjeuner" as one word */
 
@@ -222,7 +222,7 @@ em { font-style: italic; }
   position: relative; z-index: 3; margin-top: -44px; background: var(--ivory); box-shadow: 0 0 0 1px var(--ink-line);
   display: grid; grid-template-columns: 1fr 1fr; border-radius: 2px;
 }
-.bar__f { display: grid; gap: 6px; padding: 16px 18px; border-bottom: 1px solid var(--ink-line); cursor: pointer; }
+.bar__f { display: grid; grid-template-rows: 1fr auto; gap: 6px; padding: 16px 18px; border-bottom: 1px solid var(--ink-line); cursor: pointer; }
 .bar__f:nth-child(odd) { border-right: 1px solid var(--ink-line); }
 .bar__f input, .bar__f select, .field input, .field select {
   width: 100%; min-width: 0; border: 0; background: transparent; padding: 0; font: 400 1rem/1.4 var(--sans); color: var(--ink);
@@ -310,12 +310,13 @@ em { font-style: italic; }
 .amen .ic { width: 19px; height: 19px; color: var(--clay); }
 .amen__list { margin-top: var(--s2); color: var(--ink-soft); font-size: var(--fs-small); line-height: 1.6; }
 .amen__list li { display: inline; }
-.amen__list li + li::before { content: "· "; color: var(--clay); }
+.amen__list li:not(:last-child)::after { content: "\00a0·"; color: var(--clay); }
 .room__foot { margin-top: var(--s3); display: grid; gap: var(--s3); }
 .room__price { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1); font: 300 var(--fs-h3)/1 var(--serif); letter-spacing: -.02em; }
 .room__price span { font: 500 var(--fs-label)/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
 .room__price .room__bf { flex-basis: 100%; line-height: 1.4; color: var(--clay); }
 .room__cta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+@media (min-width: 1180px) and (max-width: 1279px) { .room__cta { column-gap: var(--s2); } }  /* keeps the photo link clear of the WhatsApp button */
 .room__all { font: 500 var(--fs-label)/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
 @media (min-width: 560px) { .amen { grid-template-columns: 1fr 1fr; column-gap: var(--s3); } .slider { aspect-ratio: 4 / 3; } }
 @media (min-width: 768px) {
@@ -455,7 +456,7 @@ button.gi { cursor: pointer; }
 @media (min-width: 1024px) { .res__body { grid-column: 3 / 11; } }
 .form { grid-column: 1 / -1; display: grid; gap: var(--s3); }
 .form__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3) var(--gap); }
-.field { display: grid; gap: var(--s1); padding-bottom: var(--s1); border-bottom: 1px solid rgba(19, 38, 94, .4); cursor: pointer; }
+.field { display: grid; grid-template-rows: 1fr auto; gap: var(--s1); padding-bottom: var(--s1); border-bottom: 1px solid rgba(19, 38, 94, .4); cursor: pointer; }
 .field:focus-within { border-color: var(--clay); }
 .field input, .field select { font-size: var(--fs-body); min-height: 32px; }
 .form__hint { color: var(--ink-soft); font-size: var(--fs-small); margin-top: -8px; }
