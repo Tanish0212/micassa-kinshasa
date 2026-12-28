@@ -1,19 +1,15 @@
-# Full Safari-engine (WebKit) QA sweep: every device x language, slow scroll with screenshots,
-# then layout checks.   python -I tools/qa.py <url> <out-dir> [--quick]
-# One device only: --dev="iPad Mini landscape" (run several in parallel).   (needs: python -m playwright install webkit)
-import sys, json, datetime as dt
+# Full QA sweep: 8 widths x 3 languages x Safari engine (WebKit) + Chrome: scrolls the whole page, checks layout, then
+# booking totals and touch.   python -I tools/qa.py <url> <out-dir> [--engine=webkit|chromium] [--w=390] [--lang=fr] [--jobs=8]
+# Runs itself in parallel, one process per width and language.   (needs: python -m playwright install webkit)
+import sys, subprocess, datetime as dt
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 sys.stdout.reconfigure(encoding="utf-8")
 url, out = sys.argv[1], Path(sys.argv[2])
-quick = "--quick" in sys.argv
-DEVICES = ["iPhone 13 Mini", "iPhone 15 Pro Max", "iPad Mini", "iPad Mini landscape",
-           "iPad Pro 11", "iPad Pro 11 landscape", "Desktop 1280", "Desktop 1440"]
-LANGS = ["fr", "en", "ln"]
-only = [a.split("=", 1)[1] for a in sys.argv if a.startswith("--dev=")]
-if only: DEVICES = only
-issues = []
+opt = dict(a[2:].split("=", 1) for a in sys.argv[3:])
+SIZES = {360: 760, 390: 844, 430: 932, 768: 1024, 1024: 768, 1280: 800, 1440: 900, 1920: 1080}  # up to 1024 = touch device
 
 # Runs in the page once the whole page has been scrolled and animations have had time to end.
 CHECKS = r"""() => {
@@ -49,9 +45,12 @@ CHECKS = r"""() => {
   document.querySelectorAll('[data-reveal]').forEach((e) => { if (vis(e) && +getComputedStyle(e).opacity < 0.99) R.push(['stuck-opacity', name(e)]); });
   document.querySelectorAll('[data-split]').forEach((e) => { if (getComputedStyle(e).visibility === 'hidden') R.push(['stuck-split-hidden', name(e)]); });
   document.querySelectorAll('.line > span').forEach((e) => { const m = new DOMMatrix(getComputedStyle(e).transform); if (Math.abs(m.m42) > 1 || +getComputedStyle(e).opacity < 0.99) R.push(['stuck-line', name(e.closest('[data-split]'))]); });
-  document.querySelectorAll('.ph, .gi, .slider, .room__media, .acc__map').forEach((e) => { const c = getComputedStyle(e).clipPath; if (vis(e) && c !== 'none' && !/^inset\(0(px|%)?( 0(px|%)?)*\)$/.test(c)) R.push(['stuck-clip', name(e) + ' ' + c]); });
-  document.querySelectorAll('[data-count]').forEach((e) => { if (e.textContent !== String(e.dataset.count).padStart(2, '0')) R.push(['stuck-count', name(e)]); });
+  document.querySelectorAll('.ph, .gi, .slider, .slide, .room__media').forEach((e) => { const c = getComputedStyle(e).clipPath; if (vis(e) && c !== 'none' && !/^inset\(0(px|%)?( 0(px|%)?)*\)$/.test(c)) R.push(['stuck-clip', name(e) + ' ' + c]); });
   document.querySelectorAll('.room__info > *').forEach((e) => { if (+getComputedStyle(e).opacity < 0.99) R.push(['stuck-opacity', name(e)]); });
+  document.querySelectorAll('.ph img, .gi img, .slide.is-on img, .hero__media img').forEach((e) => { const m = new DOMMatrix(getComputedStyle(e).transform); if (Math.abs(m.a - 1) > .002) R.push(['stuck-scale', e.src]); if (!e.complete || !e.naturalWidth) R.push(['image-missing', e.src]); });
+  if (document.querySelectorAll('.slide.is-under').length) R.push(['stuck-slide', 'old photo still under the new one']);
+  // the hotel's own 1280-1536 px photos are never blown up
+  document.querySelectorAll('.ph img, .gi img').forEach((e) => { const n = e.src.split('/').pop().replace('.webp', ''), s = PHOTOS.size[n]; if (s && e.getBoundingClientRect().width > s[0] + 1) R.push(['upscaled', n + ' ' + Math.round(e.getBoundingClientRect().width)]); });
   // 4. iOS zoom: form controls under 16px
   document.querySelectorAll('input:not([type=checkbox]), select, textarea').forEach((e) => { if (parseFloat(getComputedStyle(e).fontSize) < 16) R.push(['ios-zoom', name(e) + ' ' + getComputedStyle(e).fontSize]); });
   return R;
@@ -73,104 +72,121 @@ TAPS = r"""() => {
   return [...new Map(R.map((x) => [x[1], x])).values()];
 }"""
 
-def ctx_for(p, b, dev, lang):
-    o = dict(p.devices[dev]) if not dev.startswith("Desktop") else {"viewport": {"width": int(dev[-4:]), "height": 800 if dev.endswith("1280") else 900}}
-    ctx = b.new_context(**o)
+def new_page(b, w, lang):
+    touch = w <= 1024
+    ctx = b.new_context(viewport={"width": w, "height": SIZES[w]}, is_mobile=touch, has_touch=touch)
     ctx.add_init_script(f"sessionStorage.setItem('micassa-intro','1'); localStorage.setItem('micassa-lang','{lang}'); window.open = (u) => {{ window.__opened = u; }}")
-    return ctx
+    pg = ctx.new_page()
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(url, wait_until="load")
+    pg.wait_for_function("getComputedStyle(document.querySelector('.hero__title')).visibility === 'visible'")
+    pg.wait_for_timeout(1500)
+    return pg, errs
 
-def add(dev, lang, kind, what):
-    issues.append((dev, lang, kind, what)); print(f"  ISSUE [{dev} {lang}] {kind}: {what}", flush=True)
 
-with sync_playwright() as p:
-    b = p.webkit.launch()
-    for dev in DEVICES:
-        for lang in (["fr"] if quick else LANGS):
-            ctx = ctx_for(p, b, dev, lang); pg = ctx.new_page()
-            errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
-            pg.goto(url, wait_until="networkidle"); pg.wait_for_timeout(1800)
-            touch = bool(ctx.pages and pg.evaluate("matchMedia('(pointer: coarse)').matches"))
-            d = out / f"{dev.replace(' ', '-')}-{lang}"; d.mkdir(parents=True, exist_ok=True)
-            # slow scroll through the whole page, one screenshot per screen
-            vh = pg.evaluate("innerHeight"); y = 0; k = 0
-            while True:
-                pg.mouse.wheel(0, vh * 0.8) if not touch else pg.evaluate(f"scrollBy(0, {int(vh * 0.8)})")
-                pg.wait_for_timeout(650); k += 1
-                if lang == "fr" or "iPhone 13" in dev or dev == "iPad Mini":
-                    pg.screenshot(path=str(d / f"{k:02d}.png"))
-                ny = pg.evaluate("scrollY")
-                if ny <= y + 2 or k > 80: break
-                y = ny
-            pg.wait_for_timeout(2500)
-            for kind, what in pg.evaluate(CHECKS): add(dev, lang, kind, what)
-            if touch and lang == "fr":
-                for kind, what in pg.evaluate(TAPS): add(dev, lang, kind, what)
-            # sticky bar must not cover the end of the page
-            cov = pg.evaluate("""() => { const m = document.querySelector('.mbar'); if (getComputedStyle(m).display === 'none') return null;
-                scrollTo(0, document.documentElement.scrollHeight); const c = document.querySelector('.foot__copy').getBoundingClientRect();
-                return [Math.round(c.bottom), Math.round(m.getBoundingClientRect().top)]; }""")
-            if cov and cov[0] > cov[1]: add(dev, lang, "bar-covers", f"footer bottom {cov[0]} > bar top {cov[1]}")
-            if errs: add(dev, lang, "js-error", errs[:2])
-            ctx.close()
+def run(engine, w, lang):
+    issues = []
+    add = lambda kind, what: issues.append(f"[{engine} {w} {lang}] {kind}: {what}")
+    d = out / f"{engine}-{w}-{lang}"; d.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as p:
+        b = getattr(p, engine).launch()
+        pg, errs = new_page(b, w, lang)
+        touch, vh = w <= 1024, SIZES[w]
+        # scroll through the page at reading speed, let everything finish, then check
+        for _ in range(90):
+            y = pg.evaluate("scrollY")
+            pg.evaluate(f"scrollBy(0, {int(vh * .6)})"); pg.wait_for_timeout(120)
+            if pg.evaluate("scrollY") <= y + 2: break
+        pg.wait_for_timeout(1700)
+        for k, what in pg.evaluate(CHECKS): add(k, what)
+        if touch:
+            for k, what in pg.evaluate(TAPS): add(k, what)
+            if pg.evaluate("!!document.querySelector('.is-pinned') || !!window.Lenis"): add("touch", "pinning or smooth scroll active on a touch device")
+        # one picture per section
+        for i, s in enumerate(pg.query_selector_all("main > section, footer")):
+            s.evaluate("e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 40)"); pg.wait_for_timeout(250)
+            pg.screenshot(path=str(d / f"{i:02d}.png"))
+        # the bottom bar must not cover the end of the page or the send button
+        cov = pg.evaluate("""() => { const m = document.querySelector('.mbar'); if (getComputedStyle(m).display === 'none') return [];
+            const top = () => m.getBoundingClientRect().top, bot = (s) => document.querySelector(s).getBoundingClientRect().bottom;
+            scrollTo(0, document.documentElement.scrollHeight); const a = bot('.foot__copy') - top();
+            document.querySelector('#form button[type=submit]').scrollIntoView({ block: 'end' }); return [a, bot('#form button[type=submit]') - top()]; }""")
+        if any(c > 0.5 for c in cov): add("bar-covers", cov)
 
-        # booking totals + summary layout, once per device (FR)
-        ctx = ctx_for(p, b, dev, "fr"); pg = ctx.new_page()
-        pg.goto(url, wait_until="networkidle"); pg.wait_for_timeout(1500)
-        pg.evaluate("document.querySelector('#form').scrollIntoView()"); pg.wait_for_timeout(1500)
+        # booking totals, and nothing in the total row overlaps
+        pg.evaluate("document.querySelector('#form').scrollIntoView()")
         t0 = dt.date.today() + dt.timedelta(days=3)
-        for n in (1, 2, 13, 30):
-            for t in (0, 1, 2):
-                pg.fill("#form [name=in]", t0.isoformat()); pg.fill("#form [name=out]", (t0 + dt.timedelta(days=n)).isoformat())
-                pg.locator("#form [name=pickIn]").set_checked(t >= 1, force=True); pg.locator("#form [name=pickOut]").set_checked(t >= 2, force=True)
+        for n, t in ((1, 0), (2, 1), (13, 2), (30, 1)):
+            pg.fill("#form [name=in]", t0.isoformat()); pg.fill("#form [name=out]", (t0 + dt.timedelta(days=n)).isoformat())
+            pg.locator("#form [name=pickIn]").set_checked(t >= 1, force=True); pg.locator("#form [name=pickOut]").set_checked(t >= 2, force=True)
+            pg.wait_for_timeout(800)
+            got, want = (pg.inner_text(".sum__big"), pg.inner_text("[data-sum=total]")), str(n * 70 + 25 * t)
+            if got != (want, want): add("total", f"{n} nights {t} transfers: {got} want {want}")
+            if pg.evaluate("""() => { const r = [...document.querySelectorAll('.sum__total .sum__k, .sum__big, .sum__pay, #form button[type=submit]')].map((e) => e.getBoundingClientRect());
+                return r.some((a, i) => r.some((b, j) => j > i && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2)); }"""): add("overlap", f"summary at {n} nights")
+
+        if lang == "fr":  # touch and clicks work the same in every language
+            if touch:
+                pg.evaluate("scrollTo(0, 0)"); pg.wait_for_timeout(700)
+                pg.tap(".burger"); pg.wait_for_timeout(1900)
+                if not pg.is_visible("#menu"): add("touch", "menu does not open")
+                pg.screenshot(path=str(d / "menu.png"))
+                pg.tap(".menu__close"); pg.wait_for_timeout(800)
+                if pg.is_visible("#menu"): add("touch", "menu does not close")
+                pg.locator(".slider").scroll_into_view_if_needed(); pg.wait_for_timeout(300)
+                before = pg.inner_text(".slider__count")
+                pg.evaluate("""() => { const s = document.querySelector('.slider__stage'), r = s.getBoundingClientRect(), y = r.top + r.height / 2;
+                    const ev = (t, x) => s.dispatchEvent(new PointerEvent(t, { pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, bubbles: true }));
+                    s.setPointerCapture = () => {}; ev('pointerdown', r.left + r.width * .8); ev('pointermove', r.left + r.width * .5); ev('pointerup', r.left + r.width * .2); }""")
                 pg.wait_for_timeout(1300)
-                want = str(n * 70 + 25 * t)
-                shown = pg.evaluate("(document.querySelector('.sum__big') || document.querySelector('[data-sum=total]')).textContent.trim()")
-                sr = pg.inner_text("[data-sum=total]")
-                if sr != want or shown != want: add(dev, "fr", "total", f"{n} nights {t} transfers: shown {shown!r} sr {sr!r} want {want}")
-        pg.locator(".sum__total").scroll_into_view_if_needed(); pg.wait_for_timeout(400)
-        pg.locator(".sum").screenshot(path=str(out / f"{dev.replace(' ', '-')}-summary.png"))
-        # the send button, scrolled into view, must be clear of the sticky bar
-        r = pg.evaluate("""() => { const btn = document.querySelector('#form button[type=submit]'); btn.scrollIntoView({ block: 'end' });
-            const m = document.querySelector('.mbar'); if (getComputedStyle(m).display === 'none') return null;
-            return [Math.round(btn.getBoundingClientRect().bottom), Math.round(m.getBoundingClientRect().top)]; }""")
-        if r and r[0] > r[1]: add(dev, "fr", "bar-covers", f"WhatsApp send button bottom {r[0]} > bar top {r[1]}")
-        ctx.close()
+                if pg.inner_text(".slider__count") == before: add("touch", "slider swipe did not move")
+                pg.locator(".slider__btn").last.scroll_into_view_if_needed()
+                for _ in range(5): pg.locator(".slider__btn").last.tap()  # fast taps while a wipe is running
+                pg.wait_for_timeout(1300)
+                if not pg.inner_text(".slider__count").startswith("07"): add("touch", f"5 fast taps: {pg.inner_text('.slider__count')}")
+            pg.locator("button.gi").first.scroll_into_view_if_needed(); pg.wait_for_timeout(300)
+            press = (lambda l: l.tap()) if touch else (lambda l: l.click())
+            press(pg.locator("button.gi").first); pg.wait_for_timeout(1300)
+            if not pg.is_visible(".lb"): add("touch", "lightbox does not open")
+            else:
+                for _ in range(3): press(pg.locator(".lb__next"))
+                pg.wait_for_timeout(1500)
+                st = pg.evaluate("() => { const s = getComputedStyle(document.querySelector('.lb__img')); return [+s.opacity, new DOMMatrix(s.transform).isIdentity]; }")
+                if not pg.inner_text(".lb__count").startswith("04") or st != [1, True]: add("touch", f"lightbox after 3 fast taps: {pg.inner_text('.lb__count')} {st}")
+                pg.screenshot(path=str(d / "lightbox.png"))
+                press(pg.locator(".lb__close")); pg.wait_for_timeout(800)
+                if pg.is_visible(".lb"): add("touch", "lightbox does not close")
+            qs = pg.locator(".acc-item button"); qs.first.scroll_into_view_if_needed(); pg.wait_for_timeout(300)
+            press(qs.first); press(qs.nth(1)); press(qs.nth(1)); pg.wait_for_timeout(900)
+            if not pg.is_visible("#faq-a1") or pg.is_visible("#faq-a2"): add("touch", "accordion state wrong after fast taps")
+            if pg.evaluate("[...document.querySelectorAll('.acc-item, .acc-item__p, .res, .foot')].some((e) => { const s = getComputedStyle(e); return s.transform !== 'none' || s.clipPath !== 'none'; })"): add("stuck", "accordion left a transform")
 
-        # touch interactions (phones / tablets)
-        if dev.startswith("Desktop"): continue
-        ctx = ctx_for(p, b, dev, "fr"); pg = ctx.new_page()
-        pg.goto(url, wait_until="networkidle"); pg.wait_for_timeout(1500)
-        if pg.is_visible(".burger"):
-            pg.tap(".burger"); pg.wait_for_timeout(1400)
-            if not pg.is_visible("#menu"): add(dev, "fr", "touch", "menu does not open")
-            pg.tap(".menu__close"); pg.wait_for_timeout(1000)
-            if pg.is_visible("#menu"): add(dev, "fr", "touch", "menu does not close")
-        pg.locator(".slider").scroll_into_view_if_needed(); pg.wait_for_timeout(1200)
-        before = pg.inner_text(".slider__count")
-        pg.evaluate("""() => { const s = document.querySelector('.slider__stage'), r = s.getBoundingClientRect(), y = r.top + r.height / 2;
-            const ev = (t, x) => s.dispatchEvent(new PointerEvent(t, { pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, bubbles: true }));
-            ev('pointerdown', r.left + r.width * .8); ev('pointermove', r.left + r.width * .5); ev('pointerup', r.left + r.width * .2); }""")
-        pg.wait_for_timeout(1500)
-        if pg.inner_text(".slider__count") == before: add(dev, "fr", "touch", f"slider swipe did not move ({before})")
-        pg.locator("button.gi").first.scroll_into_view_if_needed(); pg.wait_for_timeout(1500)
-        pg.locator("button.gi").first.tap(); pg.wait_for_timeout(1400)
-        if not pg.is_visible(".lb"): add(dev, "fr", "touch", "lightbox does not open")
-        else:
-            pg.tap(".lb__next"); pg.wait_for_timeout(1100)
-            if not pg.inner_text(".lb__count").startswith("02"): add(dev, "fr", "touch", "lightbox next")
-            pg.tap(".lb__close"); pg.wait_for_timeout(900)
-            if pg.is_visible(".lb"): add(dev, "fr", "touch", "lightbox does not close")
-        pg.locator(".acc-item button").first.scroll_into_view_if_needed(); pg.wait_for_timeout(1000)
-        pg.locator(".acc-item button").first.tap(); pg.wait_for_timeout(1100)
-        if not pg.is_visible("#faq-a1"): add(dev, "fr", "touch", "accordion does not open")
-        # fast flick from top to bottom: nothing may stay half-animated
-        pg.evaluate("scrollTo(0, 0)"); pg.wait_for_timeout(600)
-        for _ in range(12): pg.evaluate("scrollBy(0, innerHeight * 2)"); pg.wait_for_timeout(60)
-        pg.wait_for_timeout(3000)
-        for kind, what in pg.evaluate(CHECKS):
-            if kind.startswith("stuck"): add(dev, "fr", "fast-" + kind, what)
-        ctx.close()
-    b.close()
+        # fresh page, thrown from top to bottom and back: nothing may stay half shown
+        pg2, errs2 = new_page(b, w, lang)
+        for dy in [2.5] * 14 + [-3] * 6 + [4] * 12: pg2.evaluate(f"scrollBy(0, innerHeight * {dy})"); pg2.wait_for_timeout(40)
+        pg2.wait_for_timeout(2300)
+        for k, what in pg2.evaluate(CHECKS):
+            if k.startswith("stuck"): add("fast-" + k, what)
+        if errs + errs2: add("js-error", (errs + errs2)[:2])
+        b.close()
+    return issues
 
-(out / f"issues-{'_'.join(only).replace(' ', '-') or 'all'}.json").write_text(json.dumps(issues, ensure_ascii=False, indent=1), encoding="utf-8")
-print(f"\n{len(issues)} issue(s)")
+
+if {"engine", "w", "lang"} <= opt.keys():
+    found = run(opt["engine"], int(opt["w"]), opt["lang"])
+    print("\n".join(found)); sys.exit(1 if found else 0)
+
+out.mkdir(parents=True, exist_ok=True)
+jobs = [(e, w, l) for e in ([opt["engine"]] if "engine" in opt else ["webkit", "chromium"])
+        for w in ([int(opt["w"])] if "w" in opt else SIZES) for l in ([opt["lang"]] if "lang" in opt else ["fr", "en", "ln"])]
+def spawn(j):
+    r = subprocess.run([sys.executable, "-I", __file__, url, str(out), f"--engine={j[0]}", f"--w={j[1]}", f"--lang={j[2]}"],
+                       capture_output=True, text=True, encoding="utf-8")
+    txt = r.stdout.strip() or (f"[{' '.join(map(str, j))}] CRASH: " + r.stderr.strip()[-400:] if r.returncode else "")
+    if txt: print(txt, flush=True)
+    return txt
+with ThreadPoolExecutor(int(opt.get("jobs", 8))) as ex:
+    bad = [t for t in ex.map(spawn, jobs) if t]
+print(f"{len(jobs)} runs, {sum(t.count(chr(10)) + 1 for t in bad)} issue(s)")
+sys.exit(1 if bad else 0)

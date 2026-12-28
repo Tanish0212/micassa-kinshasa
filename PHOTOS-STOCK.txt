@@ -1,4 +1,4 @@
-STOCK PHOTOS — temporary stand-ins until Mi-Cassa sends real photos
+STOCK PHOTOS — temporary stand-ins until Mi Cassa sends real photos
 Source: Unsplash (Unsplash License: free to use, no attribution required). None of them shows the hotel.
 Originals in raw/, WebPs in images/ (name.webp + name-800.webp). Made with: python -I tools/photos.py <name>
 To replace one: put the real photo in raw/, add/point its line in tools/photos.py JOBS, run the tool,
@@ -13,7 +13,5 @@ stock-food-3.webp       gallery                               https://unsplash.c
                         (Indian thali)
 stock-food-4.webp       gallery                               https://unsplash.com/photos/a-plate-of-food-8mKB49uySCc
                         (breakfast: eggs, toast, fruit, coffee)
-stock-welcome-1.webp    exterior (gallery)  REPLACE           https://unsplash.com/photos/clear-glass-cup-with-tea-near-brown-ceramic-teapot-L82-kkEBOd0
-                        (welcome tea on a wood tray; stands in for the building photo)
-stock-reception-1.webp  reception (gallery)  REPLACE          https://unsplash.com/photos/a-golden-bell-sitting-on-top-of-a-white-counter-95Bc9REy-w8
-                        (brass reception bell)
+
+Replaced by real hotel photos on 2026-12-29: stock-reception-1 (now reception), stock-welcome-1 (now exterior).

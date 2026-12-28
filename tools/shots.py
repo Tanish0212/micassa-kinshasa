@@ -1,17 +1,19 @@
 # Screenshot the page in steps (the pinned rooms section breaks full-page captures).
-#   python -I tools/shots.py <url> <outdir> [widths...]
+#   python -I tools/shots.py <url> <outdir> [widths...] [--lang=en] [--webkit]   (one width per process runs well in parallel)
 # Prints console errors and horizontal overflow per width; writes one contact sheet per width.
 import sys, os
 from playwright.sync_api import sync_playwright
 from PIL import Image
 
 url, out = sys.argv[1], sys.argv[2]
-widths = [int(w) for w in sys.argv[3:]] or [1440, 390]
+opts = [a for a in sys.argv[3:] if a.startswith("--")]
+lang = next((a[7:] for a in opts if a.startswith("--lang=")), "fr")
+widths = [int(w) for w in sys.argv[3:] if w not in opts] or [1440, 390]
 os.makedirs(out, exist_ok=True)
-SIZES = {360: 760, 390: 844, 768: 1024, 1280: 800, 1440: 900, 1920: 1080}
+SIZES = {360: 760, 390: 844, 430: 932, 768: 1024, 1024: 768, 1280: 800, 1440: 900, 1920: 1080}
 
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = (p.webkit if "--webkit" in opts else p.chromium).launch()
     for w in widths:
         h = SIZES.get(w, 900)
         ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=1, is_mobile=w < 768, has_touch=w < 768)
@@ -19,15 +21,20 @@ with sync_playwright() as p:
         errs = []
         page.on("console", lambda m: m.type == "error" and errs.append(m.text))
         page.on("pageerror", lambda e: errs.append(str(e)))
-        page.add_init_script("sessionStorage.setItem('micassa-intro','1')")
+        page.add_init_script("sessionStorage.setItem('micassa-intro','1'); localStorage.setItem('micassa-lang','" + lang + "')")
         page.goto(url, wait_until="networkidle")
-        page.wait_for_timeout(2600)
+        page.wait_for_timeout(1600)
         total = page.evaluate("document.documentElement.scrollHeight")
         over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        # one quick pass plays every scroll reveal, then the screenshots need no long waits
+        for y in range(0, total + 6000, int(h * .7)):
+            page.evaluate(f"window.scrollTo(0,{y})"); page.wait_for_timeout(50)
+        page.wait_for_timeout(1600)
+        total = page.evaluate("document.documentElement.scrollHeight")
         frames, y, k = [], 0, 0
         while y < total and k < 40:
             page.evaluate(f"window.scrollTo(0,{y})")
-            page.wait_for_timeout(1500)
+            page.wait_for_timeout(350)
             f = f"{out}/{w}_{k:02d}.png"
             page.screenshot(path=f)
             frames.append(f)
