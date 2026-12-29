@@ -472,13 +472,20 @@
   const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
   const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
+  // "Choose a date" shows while a date is empty (badInput = half typed, leave the browser's own text alone)
+  const hint = (f) => [f.in, f.out].forEach((i) => i.parentNode.classList.toggle('is-empty', !i.value && !i.validity.badInput));
   function syncMin(f) {
     f.in.min = iso(today);
     const a = parse(f.in.value);
     f.out.min = iso(addDays(a && a >= today ? a : today, 1));
     if (f.out.value && f.out.value < f.out.min) f.out.value = '';
+    hint(f);
   }
-  [form, bar].forEach((f) => { syncMin(f); f.in.addEventListener('change', () => syncMin(f)); });
+  [form, bar].forEach((f) => {
+    syncMin(f); f.in.addEventListener('change', () => syncMin(f));
+    ['input', 'change', 'focusout'].forEach((ev) => f.addEventListener(ev, () => hint(f)));
+    addEventListener('pageshow', () => hint(f));  // dates the browser puts back after a reload
+  });
 
   function nights() {
     const a = parse(form.in.value), b = parse(form.out.value);
@@ -523,7 +530,7 @@
   bar.addEventListener('submit', (e) => {
     e.preventDefault();
     form.in.value = bar.in.value; syncMin(form);
-    form.out.value = bar.out.value; form.guests.value = bar.guests.value;
+    form.out.value = bar.out.value; form.guests.value = bar.guests.value; hint(form);
     updateSummary(true);
     scrollToEl($('#reservation'));
     setTimeout(() => (form.in.value ? form.name : form.in).focus({ preventScroll: true }), 900);

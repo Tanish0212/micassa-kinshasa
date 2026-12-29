@@ -220,9 +220,9 @@ em { font-style: italic; }
 /* booking bar overlapping the hero's bottom edge */
 .bar {
   position: relative; z-index: 3; margin-top: -44px; background: var(--ivory); box-shadow: 0 0 0 1px var(--ink-line);
-  display: grid; grid-template-columns: 1fr 1fr; border-radius: 2px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 2px;
 }
-.bar__f { display: grid; grid-template-rows: 1fr auto; gap: 6px; padding: 16px 18px; border-bottom: 1px solid var(--ink-line); cursor: pointer; }
+.bar__f { --px: 12px; --pb: 16px; --rh: 26px; display: grid; grid-template-rows: 1fr auto; gap: 6px; padding: var(--pb) var(--px); border-bottom: 1px solid var(--ink-line); cursor: pointer; }
 .bar__f:nth-child(odd) { border-right: 1px solid var(--ink-line); }
 .bar__f input, .bar__f select, .field input, .field select {
   width: 100%; min-width: 0; border: 0; background: transparent; padding: 0; font: 400 1rem/1.4 var(--sans); color: var(--ink);
@@ -232,7 +232,7 @@ em { font-style: italic; }
 .bar__go { min-height: 64px; border-radius: 0; }
 @media (min-width: 768px) {
   .bar { grid-template-columns: repeat(3, 1fr) auto; width: min(100%, 1060px); margin-left: auto; margin-top: -52px; }
-  .bar__f { padding: 22px clamp(16px, 2vw, 26px); border-bottom: 0; border-right: 1px solid var(--ink-line); }
+  .bar__f { --px: clamp(16px, 2vw, 26px); --pb: 22px; border-bottom: 0; border-right: 1px solid var(--ink-line); }
   .bar__go { min-height: 104px; padding: 0 clamp(20px, 2.8vw, 40px); }
 }
 
@@ -456,9 +456,37 @@ button.gi { cursor: pointer; }
 @media (min-width: 1024px) { .res__body { grid-column: 3 / 11; } }
 .form { grid-column: 1 / -1; display: grid; gap: var(--s3); }
 .form__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3) var(--gap); }
-.field { display: grid; grid-template-rows: 1fr auto; gap: var(--s1); padding-bottom: var(--s1); border-bottom: 1px solid rgba(19, 38, 94, .4); cursor: pointer; }
+.field { --px: 0px; --pb: var(--s1); --rh: 32px; display: grid; grid-template-rows: 1fr auto; gap: var(--s1); padding-bottom: var(--pb); border-bottom: 1px solid rgba(19, 38, 94, .4); cursor: pointer; }
 .field:focus-within { border-color: var(--clay); }
 .field input, .field select { font-size: var(--fs-body); min-height: 32px; }
+/* date fields: the native input reaches over the whole box (its padding covers the label, the box clips the rest),
+   so a tap anywhere opens the phone's own date picker and the chosen date always sits on the icon's row.
+   iOS draws nothing in an empty date input, so the hint and icon are ours (is-empty is set in main.js) */
+.has-date { overflow: hidden; }
+.date { --ic: 26px; position: relative; display: flex; align-items: center; gap: 8px; height: var(--rh); color: var(--ink-soft); }
+.date .ic { flex: none; width: 18px; height: 18px; color: var(--clay); }
+.date__hint { font: 400 1rem/1.4 var(--sans); white-space: nowrap; visibility: hidden; }
+.is-empty .date__hint { visibility: visible; }
+.date input {
+  position: absolute; left: calc(-1 * var(--px)); top: -64px; width: calc(100% + 2 * var(--px)); max-width: none; height: calc(64px + var(--rh) + var(--pb));
+  padding: 64px var(--px) var(--pb) calc(var(--px) + var(--ic)); cursor: pointer; text-align: left; font-size: 1rem;
+}
+@supports selector(:has(*)) {  /* keyboard focus ring around the box, not the oversized input */
+  .date input:focus-visible { outline: none; }
+  .has-date:has(input:focus-visible) { outline: 2px solid var(--clay); outline-offset: 3px; }
+}
+@media (max-width: 374px) { .date { --ic: 24px; gap: 6px; } .date__hint { font-size: .9375rem; } }
+@media (max-width: 359px) { .date { --ic: 0px; } .date .ic, .bar__go .btn__a { display: none; } }
+.date input::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.date input::-webkit-datetime-edit { padding: 0; }
+.date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.is-empty input { color: transparent; }
+.is-empty input::-webkit-datetime-edit { opacity: 0; }
+@media (hover: hover) and (pointer: fine) {  /* typing a date with the keyboard: show the browser's own dd/mm/yyyy parts instead */
+  .is-empty input:focus { color: inherit; }
+  .is-empty input:focus::-webkit-datetime-edit { opacity: 1; }
+  .is-empty input:focus ~ .date__hint { visibility: hidden; }
+}
 .form__hint { color: var(--ink-soft); font-size: var(--fs-small); margin-top: -8px; }
 .check { display: flex; align-items: center; gap: 14px; cursor: pointer; padding-block: 6px; min-height: 44px; }
 .check input { position: absolute; opacity: 0; width: 1px; height: 1px; }

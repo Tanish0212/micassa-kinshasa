@@ -20,6 +20,32 @@ def check(ok, what):
 today = dt.date.today()
 d_in, d_out = today + dt.timedelta(days=3), today + dt.timedelta(days=6)
 
+HINT = {"fr": "Choisir une date", "en": "Choose a date", "ln": "Pona mokolo"}
+DATE = """(i) => { const L = i.closest('label'), h = L.querySelector('.date__hint'), c = L.querySelector('.ic'), b = L.getBoundingClientRect(), r = h.getBoundingClientRect(), v = i.getBoundingClientRect();
+    const pts = [[.03, .05], [.97, .05], [.5, .5], [.03, .93], [.97, .93]].map(([x, y]) => document.elementFromPoint(b.left + b.width * x, b.top + b.height * y));
+    return { hint: getComputedStyle(h).visibility === 'visible' ? h.textContent : '', icon: c.getBoundingClientRect().width, hit: pts.every((e) => e === i), h: Math.min(b.bottom, v.bottom) - Math.max(b.top, v.top), fits: r.right <= b.right + .5 && r.left >= b.left,
+        own: getComputedStyle(i).color === 'rgba(0, 0, 0, 0)' ? '' : 'visible', type: i.getAttribute('type') }; }  // attribute: WebKit on Windows has no date picker and reports 'text'"""
+
+
+def date_fields(page, dev):
+    """The empty date fields show our hint (once), the whole box is the native input, and the hint goes when a date is picked."""
+    for l, want in (("en", HINT["en"]), ("ln", HINT["ln"]), ("fr", HINT["fr"])):
+        page.evaluate("(l) => [...document.querySelectorAll(`[data-lang=${l}]`)].pop().click()", l); page.wait_for_timeout(1200)
+        for f in ("#bar", "#form"):
+            page.evaluate("(f) => document.querySelector(f + ' .date').scrollIntoView({ block: 'center' })", f); page.wait_for_timeout(900)
+            for n in ("in", "out"):
+                s = page.locator(f"{f} [name={n}]").evaluate(DATE)
+                check(s["hint"] == want and s["fits"] and s["icon"] == 18 and s["own"] == "" and s["hit"] and s["h"] >= 44 and s["type"] == "date", f"{dev} {l} {f} {n}: hint shown once, whole box is the date input, {s['h']:.0f}px tall {'' if s['hit'] and s['fits'] else s}")
+    for f in ("#bar", "#form"):
+        for n, name in (("in", "Arrivée"), ("out", "Départ")):
+            i = page.locator(f"{f} [name={n}]")
+            check(f'"{name}"' in i.aria_snapshot(), f"{dev} {f} {n}: screen readers hear '{name}' {i.aria_snapshot()!r}")
+            i.fill((dt.date.today() + dt.timedelta(days=3 if n == "in" else 5)).isoformat())
+            s = i.evaluate(DATE); check(s["hint"] == "" and s["own"] == "visible", f"{dev} {f} {n}: hint gone once a date is chosen")
+        page.locator(f"{f} [name=out]").fill(""); page.locator(f"{f} [name=out]").blur(); check(page.locator(f"{f} [name=out]").evaluate(DATE)["hint"] == HINT["fr"], f"{dev} {f}: hint back when the date is cleared")
+        page.locator(f"{f} [name=in]").fill("")
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     if part == "desktop":
@@ -182,6 +208,12 @@ with sync_playwright() as p:
         page.reload(); check(not page.evaluate("document.documentElement.classList.contains('has-loader')"), "intro plays once per session")
         ctx.close()
 
+        # ---------- date fields in Chrome, phone and desktop
+        for w, touch in ((360, True), (1440, False)):
+            ctx = b.new_context(viewport={"width": w, "height": 800}, is_mobile=touch, has_touch=touch); page = ctx.new_page()
+            page.add_init_script("sessionStorage.setItem('micassa-intro','1')"); page.goto(url, wait_until="load"); page.wait_for_timeout(1500)
+            date_fields(page, f"Chrome {w}"); ctx.close()
+
         # ---------- reduced motion: no intro, no pin, everything ends up fully visible
         ctx = b.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce"); page = ctx.new_page()
         page.goto(url, wait_until="load"); check(not page.evaluate("document.documentElement.classList.contains('has-loader')"), "reduced motion: no intro")
@@ -204,6 +236,7 @@ with sync_playwright() as p:
             ctx = wk.new_context(**p.devices[dev]); page = ctx.new_page()
             page.add_init_script("sessionStorage.setItem('micassa-intro','1')")
             page.goto(url, wait_until="networkidle"); page.wait_for_timeout(1500)
+            date_fields(page, dev)
             page.evaluate("document.querySelector('#form').scrollIntoView()"); page.wait_for_timeout(1200)
             for n, tr, want in ((1, 0, "70"), (13, 2, "960"), (30, 1, "2125")):
                 page.fill("#form [name=in]", d_in.isoformat()); page.fill("#form [name=out]", (d_in + dt.timedelta(days=n)).isoformat())

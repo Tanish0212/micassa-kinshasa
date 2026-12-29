@@ -120,6 +120,7 @@
     <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.5s7-6.3 7-12a7 7 0 0 0-14 0c0 5.7 7 12 7 12ZM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></symbol>
     <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 3h3.6L10 7.6 7.8 9a11.5 11.5 0 0 0 7.2 7.2l1.4-2.2L21 15.4V19a2 2 0 0 1-2 2C10.2 20.4 3.6 13.8 3 5a2 2 0 0 1 2-2Z"/></symbol>
     <symbol id="i-wa" viewBox="0 0 24 24"><path d="m3 21 1.4-4.6a9 9 0 1 1 3.4 3.3ZM9.1 7.8c.4-.5.9-.5 1.2 0l.8 1.4c.2.3.1.7-.1 1l-.5.5c.5 1.1 1.4 2 2.5 2.6l.6-.5c.3-.2.7-.3 1 0l1.3.8c.5.3.4.8 0 1.2-.7.6-1.6.8-2.5.5a7.6 7.6 0 0 1-4.7-4.8c-.2-.9 0-1.9.4-2.7Z"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><path d="M3.5 5.5h17v15h-17zM3.5 10h17M8 3v4.5M16 3v4.5"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M2.5 7.5h4.2L8.3 5h7.4l1.6 2.5h4.2v12h-19zM12 16.8a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2Z"/></symbol>
     <symbol id="i-fork" viewBox="0 0 24 24"><path d="M6 3v6.5a2.5 2.5 0 0 0 5 0V3M8.5 3v18M17.5 21V3c-2.3 1.6-3.5 4.4-3.5 8v3h3.5"/></symbol>
     <symbol id="i-plate" viewBox="0 0 24 24"><path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/></symbol>
@@ -195,8 +196,8 @@
 
   <div class="wrap">
     <form class="bar" id="bar" novalidate>
-      <label class="bar__f"><span class="label" data-i18n="book.arrival">Arrivée</span><input type="date" name="in" required></label>
-      <label class="bar__f"><span class="label" data-i18n="book.departure">Départ</span><input type="date" name="out" required></label>
+      <label class="bar__f has-date"><span class="label" data-i18n="book.arrival">Arrivée</span><span class="date"><input type="date" name="in" required><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span class="date__hint" aria-hidden="true" data-i18n="book.pickDate">Choisir une date</span></span></label>
+      <label class="bar__f has-date"><span class="label" data-i18n="book.departure">Départ</span><span class="date"><input type="date" name="out" required><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span class="date__hint" aria-hidden="true" data-i18n="book.pickDate">Choisir une date</span></span></label>
       <label class="bar__f"><span class="label" data-i18n="book.guests">Personnes</span>
         <select name="guests"><option value="1" data-i18n="book.guest1">1 personne</option><option value="2" selected data-i18n="book.guest2">2 personnes</option></select>
       </label>
@@ -425,8 +426,8 @@
       </header>
       <form class="form" id="form" novalidate>
         <div class="form__row">
-          <label class="field"><span class="label" data-i18n="book.arrival">Arrivée</span><input type="date" name="in" required></label>
-          <label class="field"><span class="label" data-i18n="book.departure">Départ</span><input type="date" name="out" required></label>
+          <label class="field has-date"><span class="label" data-i18n="book.arrival">Arrivée</span><span class="date"><input type="date" name="in" required><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span class="date__hint" aria-hidden="true" data-i18n="book.pickDate">Choisir une date</span></span></label>
+          <label class="field has-date"><span class="label" data-i18n="book.departure">Départ</span><span class="date"><input type="date" name="out" required><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span class="date__hint" aria-hidden="true" data-i18n="book.pickDate">Choisir une date</span></span></label>
         </div>
         <div class="form__row">
           <label class="field"><span class="label" data-i18n="book.guests">Personnes</span>
